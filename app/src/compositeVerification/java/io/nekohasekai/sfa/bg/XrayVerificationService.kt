@@ -13,6 +13,7 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import io.nekohasekai.sfa.Application
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compose.MainActivity
@@ -248,7 +249,7 @@ class XrayVerificationService : android.net.VpnService() {
                 Intent(context, XrayVerificationService::class.java)
                     .setAction(ACTION_START)
                     .putExtra(EXTRA_CONFIG_PATH, configPath)
-            ServiceCompat.startForegroundService(context, intent)
+            ContextCompat.startForegroundService(context, intent)
         }
     }
 }
