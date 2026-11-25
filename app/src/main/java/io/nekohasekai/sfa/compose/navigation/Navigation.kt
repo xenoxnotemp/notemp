@@ -46,6 +46,7 @@ import io.nekohasekai.sfa.compose.screen.tools.OpenVPNStatusViewModel
 import io.nekohasekai.sfa.compose.screen.tools.TailscaleSSHSharedViewModel
 import io.nekohasekai.sfa.compose.screen.tools.TailscaleStatusViewModel
 import io.nekohasekai.sfa.compose.screen.usbip.USBIPStatusViewModel
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.constant.Status
 
 private val slideInFromRight:
@@ -53,7 +54,7 @@ private val slideInFromRight:
     {
         slideIntoContainer(
             AnimatedContentTransitionScope.SlideDirection.Left,
-            animationSpec = tween(300),
+            animationSpec = tween(UiMotion.DURATION_NORMAL),
         )
     }
 
@@ -62,7 +63,7 @@ private val slideOutToRight:
     {
         slideOutOfContainer(
             AnimatedContentTransitionScope.SlideDirection.Right,
-            animationSpec = tween(300),
+            animationSpec = tween(UiMotion.DURATION_NORMAL),
         )
     }
 
@@ -71,7 +72,7 @@ private val slideInFromLeft:
     {
         slideIntoContainer(
             AnimatedContentTransitionScope.SlideDirection.Right,
-            animationSpec = tween(300),
+            animationSpec = tween(UiMotion.DURATION_NORMAL),
         )
     }
 
@@ -80,7 +81,7 @@ private val slideOutToLeft:
     {
         slideOutOfContainer(
             AnimatedContentTransitionScope.SlideDirection.Left,
-            animationSpec = tween(300),
+            animationSpec = tween(UiMotion.DURATION_NORMAL),
         )
     }
 
@@ -97,7 +98,7 @@ private fun tabIndex(route: String?): Int {
     return bottomTabOrder.indexOf(base)
 }
 
-private val tabTween = tween<IntOffset>(durationMillis = 220)
+private val tabTween = tween<IntOffset>(durationMillis = UiMotion.DURATION_TAB)
 
 @Composable
 fun NavHost(
@@ -136,7 +137,7 @@ fun NavHost(
                         AnimatedContentTransitionScope.SlideDirection.Right,
                         animationSpec = tabTween,
                     )
-                else -> fadeIn(tween(160))
+                else -> fadeIn(tween(UiMotion.DURATION_FADE_IN))
             }
         },
         exitTransition = {
@@ -153,7 +154,7 @@ fun NavHost(
                         AnimatedContentTransitionScope.SlideDirection.Right,
                         animationSpec = tabTween,
                     )
-                else -> fadeOut(tween(120))
+                else -> fadeOut(tween(UiMotion.DURATION_FADE_OUT))
             }
         },
         popEnterTransition = {

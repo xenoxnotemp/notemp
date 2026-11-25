@@ -67,6 +67,7 @@ import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.compose.util.ProfileIcon
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.compose.util.icons.IconCategory
 import io.nekohasekai.sfa.compose.util.icons.MaterialIconsLibrary
 
@@ -169,17 +170,17 @@ fun IconSelectionScreen(currentIconId: String?, onIconSelected: (String?) -> Uni
                 visible = isSearchActive,
                 enter =
                 expandVertically(
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 ) +
                     fadeIn(
-                        animationSpec = tween(300),
+                        animationSpec = tween(UiMotion.DURATION_NORMAL),
                     ),
                 exit =
                 shrinkVertically(
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 ) +
                     fadeOut(
-                        animationSpec = tween(300),
+                        animationSpec = tween(UiMotion.DURATION_NORMAL),
                     ),
             ) {
                 Surface(

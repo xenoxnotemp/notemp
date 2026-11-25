@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.nekohasekai.sfa.compose.util.UiMotion
 
 @Composable
 fun EditProfileRoute(profileId: Long, onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -39,25 +40,25 @@ fun EditProfileRoute(profileId: Long, onNavigateBack: () -> Unit, modifier: Modi
             enterTransition = {
                 slideIntoContainer(
                     AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             exitTransition = {
                 slideOutOfContainer(
                     AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             popEnterTransition = {
                 slideIntoContainer(
                     AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             popExitTransition = {
                 slideOutOfContainer(
                     AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
         ) {
@@ -90,25 +91,25 @@ fun EditProfileRoute(profileId: Long, onNavigateBack: () -> Unit, modifier: Modi
             enterTransition = {
                 slideIntoContainer(
                     AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             exitTransition = {
                 slideOutOfContainer(
                     AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             popEnterTransition = {
                 slideIntoContainer(
                     AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             popExitTransition = {
                 slideOutOfContainer(
                     AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
         ) { backStackEntry ->
@@ -140,25 +141,25 @@ fun EditProfileRoute(profileId: Long, onNavigateBack: () -> Unit, modifier: Modi
             enterTransition = {
                 slideIntoContainer(
                     AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             exitTransition = {
                 slideOutOfContainer(
                     AnimatedContentTransitionScope.SlideDirection.Left,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             popEnterTransition = {
                 slideIntoContainer(
                     AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
             popExitTransition = {
                 slideOutOfContainer(
                     AnimatedContentTransitionScope.SlideDirection.Right,
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 )
             },
         ) { backStackEntry ->

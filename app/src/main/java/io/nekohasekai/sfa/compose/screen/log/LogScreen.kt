@@ -99,6 +99,7 @@ import io.nekohasekai.sfa.compose.component.RemoteControlMenuItems
 import io.nekohasekai.sfa.compose.component.rememberRemoteServers
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.utils.RemoteControlManager
 import java.io.File
@@ -393,17 +394,17 @@ fun LogScreen(
                 visible = uiState.isSearchActive,
                 enter =
                 expandVertically(
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 ) +
                     fadeIn(
-                        animationSpec = tween(300),
+                        animationSpec = tween(UiMotion.DURATION_NORMAL),
                     ),
                 exit =
                 shrinkVertically(
-                    animationSpec = tween(300),
+                    animationSpec = tween(UiMotion.DURATION_NORMAL),
                 ) +
                     fadeOut(
-                        animationSpec = tween(300),
+                        animationSpec = tween(UiMotion.DURATION_NORMAL),
                     ),
             ) {
                 Surface(

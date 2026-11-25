@@ -89,6 +89,7 @@ import io.nekohasekai.sfa.compose.screen.dashboard.groups.GroupsUiState
 import io.nekohasekai.sfa.compose.screen.dashboard.groups.GroupsViewModel
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.compose.util.rememberSheetDismissFromContentOnlyIfGestureStartedAtTopModifier
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.database.Profile
@@ -609,7 +610,7 @@ private fun GroupHeader(
             val rotationAngle by
                 animateFloatAsState(
                     targetValue = if (isExpanded) 180f else 0f,
-                    animationSpec = tween(200),
+                    animationSpec = tween(UiMotion.DURATION_QUICK),
                     label = "ExpandIcon",
                 )
 
@@ -762,7 +763,7 @@ private fun ProxyChip(
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLowest
             },
-            animationSpec = tween(200),
+            animationSpec = tween(UiMotion.DURATION_QUICK),
             label = "serverSelection",
         )
 
