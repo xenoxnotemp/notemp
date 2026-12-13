@@ -93,4 +93,21 @@ class NetworkPlatformAdapterTest {
         } finally { DefaultNetworkMonitor.stop(); registration.cancelAndJoin() }
     }
 
+    @Test fun timedOutOfflineProbeUnregistersNetworkListener() = runBlocking {
+        val manager = Application.connectivity
+        val probe = io.nekohasekai.sfa.utils.OfflineProbePlatform()
+        val listener = InterfaceUpdateListener { _, _, _, _ -> }
+        try {
+            val result = withTimeout(10_000) {
+                withContext(Dispatchers.IO) {
+                    runCatching { probe.startDefaultInterfaceMonitor(listener) }
+                }
+            }
+            assertTrue(result.isFailure)
+            assertTrue(manager.callbacks.isEmpty())
+        } finally {
+            probe.closeDefaultInterfaceMonitor(listener)
+        }
+    }
+
 }

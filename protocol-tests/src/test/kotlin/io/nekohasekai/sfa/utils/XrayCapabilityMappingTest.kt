@@ -111,4 +111,27 @@ class XrayCapabilityMappingTest {
         assertEquals("ok", only.getString("tag"))
         assertFalse(only.optJSONObject("tls")?.has("reality") == true)
     }
+
+    @Test
+    fun grpcRealityDoesNotInjectPathIntoTransportAndTcpHttpHeaderIsRejected() {
+        val grpcLink =
+            "vless://11111111-1111-4111-8111-111111111111@example.org:443" +
+                "?security=reality&pbk=$realityPbk&sid=abcd&spx=%2Fcustom&type=grpc&serviceName=svc#grpc-ok"
+        val grpcResult = SubscriptionContentParser().parse(grpcLink)
+        val grpcTransport = nodes(grpcResult).single().getJSONObject("transport")
+        assertEquals("grpc", grpcTransport.getString("type"))
+        assertEquals("svc", grpcTransport.getString("service_name"))
+        assertFalse(grpcTransport.has("path"))
+
+        val tcpNoneLink =
+            "vless://11111111-1111-4111-8111-111111111111@example.org:443" +
+                "?security=tls&sni=example.org&type=tcp&headerType=none#tcp-none"
+        val tcpHttpLink =
+            "vless://11111111-1111-4111-8111-111111111111@example.org:443" +
+                "?security=tls&sni=example.org&type=tcp&headerType=http#tcp-http"
+        val mixed = SubscriptionContentParser().parse("$tcpNoneLink\n$tcpHttpLink")
+        assertEquals(1, mixed.report.imported)
+        assertEquals(1, mixed.report.issues.size)
+        assertEquals(ImportIssueCode.UNSUPPORTED_FEATURE, mixed.report.issues.single().code)
+    }
 }

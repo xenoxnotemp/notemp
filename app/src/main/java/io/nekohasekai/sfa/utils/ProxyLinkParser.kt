@@ -613,7 +613,7 @@ internal object ProxyLinkParser {
             bandwidth(result, params, "down", false)
         } else {
             require(params["protocol"].isNullOrEmpty() || params["protocol"] == "udp") {
-                "Hysteria supports UDP transport only in this core"
+                "Unsupported Hysteria transport"
             }
             result.put("auth_str", auth)
             val obfs = params["obfs"]
@@ -669,40 +669,58 @@ internal object ProxyLinkParser {
         else -> error("Invalid boolean share-link parameter")
     }
 
-    fun transport(network: String, params: Map<String, String>, defaultHost: String): JSONObject? = when (network.lowercase()) {
-        "",
-        "tcp",
-        "raw",
-        -> null
-        "ws" ->
-            JSONObject()
-                .put("type", "ws")
-                .put("path", params["path"] ?: "/")
-                .put(
-                    "headers",
-                    JSONObject()
-                        .put("Host", params["host"]?.takeIf { it.isNotBlank() } ?: defaultHost),
-                )
-        "http",
-        "h2",
-        ->
-            JSONObject()
-                .put("type", "http")
-                .put("host", JSONArray(params["host"]?.split(',') ?: listOf(defaultHost)))
-                .put("path", params["path"] ?: "/")
-        "grpc" ->
-            JSONObject()
-                .put("type", "grpc")
-                .put("service_name", params["serviceName"] ?: params["service_name"] ?: "")
-        "httpupgrade" ->
-            JSONObject()
-                .put("type", "httpupgrade")
-                .put("path", params["path"] ?: "/")
-                .put("host", params["host"] ?: defaultHost)
-        "xhttp",
-        "splithttp",
-        -> xhttp(params)
-        else -> error("Unsupported transport: $network")
+    fun transport(network: String, params: Map<String, String>, defaultHost: String): JSONObject? {
+        val headerType = (params["headerType"] ?: params["header_type"])?.trim()?.lowercase().orEmpty()
+        return when (network.lowercase()) {
+            "",
+            "tcp",
+            "raw",
+            -> {
+                require(headerType != "http") {
+                    "Unsupported Xray TCP HTTP header; not equivalent to HTTP/2 transport"
+                }
+                require(headerType.isEmpty() || headerType == "none") {
+                    "Unsupported share-link parameter: headerType"
+                }
+                null
+            }
+            "ws" ->
+                JSONObject()
+                    .put("type", "ws")
+                    .put("path", params["path"] ?: "/")
+                    .put(
+                        "headers",
+                        JSONObject()
+                            .put("Host", params["host"]?.takeIf { it.isNotBlank() } ?: defaultHost),
+                    )
+            "http",
+            "h2",
+            ->
+                JSONObject()
+                    .put("type", "http")
+                    .put("host", JSONArray(params["host"]?.split(',') ?: listOf(defaultHost)))
+                    .put("path", params["path"] ?: "/")
+            "grpc" -> {
+                require(headerType != "multi" && params["mode"]?.trim()?.lowercase() != "multi") {
+                    "Unsupported Xray gRPC multiMode"
+                }
+                require(headerType.isEmpty() || headerType in setOf("none", "gun")) {
+                    "Unsupported share-link parameter: headerType"
+                }
+                JSONObject()
+                    .put("type", "grpc")
+                    .put("service_name", params["serviceName"] ?: params["service_name"] ?: "")
+            }
+            "httpupgrade" ->
+                JSONObject()
+                    .put("type", "httpupgrade")
+                    .put("path", params["path"] ?: "/")
+                    .put("host", params["host"] ?: defaultHost)
+            "xhttp",
+            "splithttp",
+            -> xhttp(params)
+            else -> error("Unsupported transport: $network")
+        }
     }
 
     private val ranges =

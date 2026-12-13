@@ -44,7 +44,7 @@ object NetworkErrorPresentation {
             when {
                 "unsupported usage for utls" in hintBlob -> NetworkErrorKind.UTLS_UNSUPPORTED
                 "reality verification failed" in hintBlob -> NetworkErrorKind.REALITY_VERIFICATION
-                "tls handshake timeout" in hintBlob -> NetworkErrorKind.TLS_TIMEOUT
+                hasHint(hintBlob, "tls handshake timeout", "handshake timeout") -> NetworkErrorKind.TLS_TIMEOUT
                 hasType(typeBlob, "sslhandshakeexception", "sslexception") ||
                     (
                         hasHint(hintBlob, "tls", "ssl", "handshake", "certificate", "x509") &&
@@ -55,7 +55,7 @@ object NetworkErrorPresentation {
                     NetworkErrorKind.DNS
                 hasType(typeBlob, "sockettimeoutexception", "timeoutexception") ||
                     hasHint(hintBlob, "deadline exceeded", "i/o timeout") ||
-                    ("timeout" in hintBlob && "tls handshake timeout" !in hintBlob) ->
+                    ("timeout" in hintBlob && !hasHint(hintBlob, "tls handshake timeout", "handshake timeout")) ->
                     NetworkErrorKind.TIMEOUT
                 hasHint(
                     hintBlob,
@@ -69,11 +69,17 @@ object NetworkErrorPresentation {
                 hasHint(
                     hintBlob,
                     "status 404",
+                    "status 429",
                     "status 500",
                     "status 502",
                     "status 503",
+                    "status 504",
+                    "too many requests",
+                    "gateway timeout",
                     " 404",
+                    " 429",
                     " 500",
+                    " 504",
                 ) -> NetworkErrorKind.HTTP_STATUS
                 hasType(typeBlob, "connectexception") ||
                     hasHint(
@@ -81,6 +87,9 @@ object NetworkErrorPresentation {
                         "connection refused",
                         "connection reset",
                         "network is unreachable",
+                        "unexpected eof",
+                        "eof",
+                        "broken pipe",
                         "enotconn",
                     ) -> NetworkErrorKind.CONNECTION
                 else -> NetworkErrorKind.UNKNOWN
@@ -116,18 +125,24 @@ object NetworkErrorPresentation {
                 "connection refused",
                 "connection reset",
                 "network is unreachable",
+                "unexpected eof",
+                "eof",
+                "broken pipe",
                 "unauthorized",
                 "forbidden",
+                "too many requests",
+                "gateway timeout",
                 "status 401",
                 "status 403",
                 "status 404",
+                "status 429",
                 "status 500",
                 "status 502",
                 "status 503",
+                "status 504",
             )
         val found = known.filter { it in lower }
         if (found.isNotEmpty()) return found.joinToString(" ")
-        if (embedsUrl) return null
         return null
     }
 

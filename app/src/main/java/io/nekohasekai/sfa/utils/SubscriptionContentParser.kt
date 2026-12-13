@@ -191,7 +191,17 @@ internal class SubscriptionContentParser(
         if (error is NodeCoreNodeInvalidException) {
             return ImportIssueCode.NODE_CORE_INVALID to "Ядро отклонило параметры сервера"
         }
+        if (error is org.json.JSONException) {
+            return ImportIssueCode.PARSE_ERROR to "Некорректный синтаксис параметров ссылки"
+        }
         val rawMessage = error.message.orEmpty()
+        if (
+            rawMessage.startsWith("Illegal base64") ||
+            rawMessage.startsWith("Input byte array") ||
+            rawMessage.startsWith("Last unit does not have enough valid bits")
+        ) {
+            return ImportIssueCode.PARSE_ERROR to "Некорректная Base64-кодировка параметров ссылки"
+        }
         val detail = rawMessage.substringAfter(": ", "")
         val detailedPrefixes =
             setOf(
@@ -217,7 +227,6 @@ internal class SubscriptionContentParser(
                 "Unknown ",
                 "Port hopping",
                 "IPv6 addresses",
-                "Hysteria supports",
                 "Reality requires",
                 "VLESS requires",
             )
@@ -280,6 +289,7 @@ internal class SubscriptionContentParser(
                     server.remove("address_strategy")
 
                     if (server.optString("type") == "rcode") {
+                        migrationWarnings.add("Удалён устаревший DNS-сервер типа rcode")
                         continue
                     }
 
@@ -288,11 +298,18 @@ internal class SubscriptionContentParser(
                     }
 
                     if (server.has("address") && !server.has("type")) {
-                        val addr = server.remove("address").toString().trim()
+                        val addr = server.optString("address").trim()
                         when {
+                            // Keep legacy address="fakeip" intact for DnsFakeIpMigration.migrate.
                             addr == "fakeip" || addr.startsWith("fakeip://") -> Unit
-                            addr == "local" || addr.startsWith("rcode://") -> server.put("type", "local")
-                            else -> migrateLegacyDnsAddress(server, addr)
+                            addr == "local" || addr.startsWith("rcode://") -> {
+                                server.remove("address")
+                                server.put("type", "local")
+                            }
+                            else -> {
+                                server.remove("address")
+                                migrateLegacyDnsAddress(server, addr)
+                            }
                         }
                     }
                     if (server.has("address_resolver")) {
@@ -724,8 +741,9 @@ internal class SubscriptionContentParser(
         }
 
         ProxyLinkParser.transport(network, params, sni)?.let { transport ->
+            val pathBacked = network.lowercase() in setOf("ws", "http", "h2", "httpupgrade", "xhttp", "splithttp")
             val spider = (params["spiderX"] ?: params["spx"]).orEmpty().trim()
-            if (spider.isNotEmpty() && spider != "/" && !transport.has("path")) {
+            if (pathBacked && spider.isNotEmpty() && spider != "/" && !transport.has("path")) {
                 transport.put("path", if (spider.startsWith("/")) spider else "/$spider")
             }
             outbound.put("transport", transport)
@@ -845,10 +863,11 @@ internal class SubscriptionContentParser(
         val qIdx = rest.indexOf("?")
         val hostPort = if (qIdx >= 0) rest.substring(0, qIdx) else rest
         val query = main.substringAfter('?', "")
+        val trojanAllowed = XrayCompatibility.vlessShareKnown - setOf("flow", "encryption", "packetEncoding")
         val params =
             tolerateParameters(
                 ProxyLinkParser.connectionQuery(query),
-                XrayCompatibility.vlessShareKnown,
+                trojanAllowed,
                 shareLinkWarnings,
             )
         require(params["security"].isNullOrEmpty() || params["security"] in setOf("tls", "reality")) {
@@ -903,8 +922,9 @@ internal class SubscriptionContentParser(
         }
         val network = params["type"] ?: "tcp"
         ProxyLinkParser.transport(network, params, sni)?.let { transport ->
+            val pathBacked = network.lowercase() in setOf("ws", "http", "h2", "httpupgrade", "xhttp", "splithttp")
             val spider = (params["spiderX"] ?: params["spx"]).orEmpty().trim()
-            if (spider.isNotEmpty() && spider != "/" && !transport.has("path")) {
+            if (pathBacked && spider.isNotEmpty() && spider != "/" && !transport.has("path")) {
                 val path = if (spider.startsWith("/")) spider else "/$spider"
                 transport.put("path", path)
             }

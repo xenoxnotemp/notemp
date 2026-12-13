@@ -66,6 +66,7 @@ internal object SubscriptionDiagnostics {
                     problem == SubscriptionResponseProblem.HTML -> "IMPORT_HTML: сервер вернул HTML вместо подписки"
                     problem == SubscriptionResponseProblem.TOO_LARGE -> "IMPORT_TOO_LARGE: ответ превышает 8 МиБ"
                     problem == SubscriptionResponseProblem.NO_USABLE_NODES -> "IMPORT_NO_USABLE_NODES: ни один сервер не удалось импортировать"
+                    chain.any { it is LegacyDnsFakeIpIncompatibleException } -> "IMPORT_FAKEIP_INCOMPATIBLE: устаревшая конфигурация FakeIP несовместима с ядром"
                     chain.any { it is JSONException } -> "IMPORT_JSON_INVALID: некорректный JSON подписки"
                     chain.any { it is YAMLException } -> "IMPORT_YAML_INVALID: некорректный YAML подписки"
                     else -> "IMPORT_PARSE_UNKNOWN: ответ получен, но не удалось разобрать подписку"

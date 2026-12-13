@@ -97,4 +97,20 @@ class NetworkErrorPresentationTest {
         assertTrue(code.startsWith("NET_"))
         assertNoSecrets(code)
     }
+
+    @Test
+    fun classifiesHandshakeTimeoutHttp429504AndUnexpectedEof() {
+        val sslTimeout = IOException("""Get "https://x.example/sub?token=secret": SSL handshake timeout""")
+        assertEquals(NetworkErrorKind.TLS_TIMEOUT, NetworkErrorPresentation.classify(sslTimeout).kind)
+        assertTrue(SubscriptionFetchRetry.isRetriable(sslTimeout))
+
+        val tooMany = IOException("HTTP status 429 Too Many Requests")
+        val gwTimeout = IOException("HTTP status 504 Gateway Timeout")
+        assertEquals(NetworkErrorKind.HTTP_STATUS, NetworkErrorPresentation.classify(tooMany).kind)
+        assertEquals(NetworkErrorKind.HTTP_STATUS, NetworkErrorPresentation.classify(gwTimeout).kind)
+
+        val eof = IOException("""Get "https://x.example/sub?token=secret": unexpected EOF""")
+        assertEquals(NetworkErrorKind.CONNECTION, NetworkErrorPresentation.classify(eof).kind)
+        assertTrue(SubscriptionFetchRetry.isRetriable(eof))
+    }
 }

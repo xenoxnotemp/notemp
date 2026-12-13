@@ -59,6 +59,8 @@ internal object ForeignSubscriptionParser {
                     val value =
                         try {
                             Yaml(SafeConstructor(options)).load<Any>(content)
+                        } catch (e: org.yaml.snakeyaml.error.YAMLException) {
+                            throw IllegalStateException("Invalid Clash YAML structure", e)
                         } catch (_: Exception) {
                             error("Invalid Clash YAML structure")
                         }

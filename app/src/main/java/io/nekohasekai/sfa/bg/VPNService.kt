@@ -41,7 +41,7 @@ class VPNService :
     }
 
     override fun onRevoke() {
-        runBlocking { withContext(Dispatchers.Main) { service.onRevoke() } }
+        runBlocking(Dispatchers.Main.immediate) { service.onRevoke() }
     }
 
     override fun autoDetectInterfaceControl(fd: Int) {
@@ -176,8 +176,9 @@ class VPNService :
 
         val pfd =
             builder.establish() ?: error("android: the application is not prepared or is revoked")
-        service.fileDescriptor?.close()
-        service.fileDescriptor = pfd
+        if (!service.replaceTun(pfd)) {
+            error("android: service is stopping")
+        }
         return pfd.fd
     }
 

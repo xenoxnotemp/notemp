@@ -70,4 +70,17 @@ class SubscriptionDiagnosticsTest {
         assertFalse(SubscriptionFetchRetry.isRetriable(error))
     }
 
+    @Test fun invalidClashYamlAndDisabledLegacyFakeIpHaveSpecificReasons() {
+        val yamlErr = failure(SubscriptionStage.PARSE) {
+            SubscriptionContentParser().parse("proxies:\n  - [broken")
+        }
+        assertTrue(SubscriptionDiagnostics.reason(yamlErr).startsWith("IMPORT_YAML_INVALID:"))
+
+        val fakeIpJson = """{"dns":{"servers":[{"address":"fakeip","tag":"fakeip"}],"fakeip":{"enabled":false}},"outbounds":[{"type":"direct","tag":"direct"}]}"""
+        val fakeIpErr = failure(SubscriptionStage.PARSE) {
+            SubscriptionContentParser().parse(fakeIpJson)
+        }
+        assertTrue(SubscriptionDiagnostics.reason(fakeIpErr).startsWith("IMPORT_FAKEIP_INCOMPATIBLE:"))
+    }
+
 }

@@ -55,8 +55,6 @@ internal object XrayCompatibility {
             "spx",
             "headerType",
             "header_type",
-            "seed",
-            "authority",
         )
 
     fun unknownOptionalNote(keys: Collection<String>): String? {
