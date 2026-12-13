@@ -10,6 +10,7 @@ import android.net.ConnectivityManager
 import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.SetupOptions
@@ -76,13 +77,15 @@ class Application : Application() {
         }
 
         if (Vendor.isPerAppProxyAvailable()) {
-            registerReceiver(
+            ContextCompat.registerReceiver(
+                this,
                 AppChangeReceiver(),
                 IntentFilter().apply {
                     addAction(Intent.ACTION_PACKAGE_ADDED)
                     addAction(Intent.ACTION_PACKAGE_REPLACED)
                     addDataScheme("package")
                 },
+                ContextCompat.RECEIVER_EXPORTED,
             )
         }
     }

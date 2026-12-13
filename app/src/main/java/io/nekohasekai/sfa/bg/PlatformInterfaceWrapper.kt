@@ -44,6 +44,7 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import io.nekohasekai.libbox.NeighborEntry as LibboxNeighborEntry
 import io.nekohasekai.libbox.NetworkInterface as LibboxNetworkInterface
 
+private val neighborCallbackLock = Any()
 private var neighborCallback: INeighborTableCallback.Stub? = null
 
 interface PlatformInterfaceWrapper : PlatformInterface {
@@ -97,7 +98,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
 
     override fun getInterfaces(): NetworkInterfaceIterator {
         val networks = Application.connectivity.allNetworks
-        val networkInterfaces = NetworkInterface.getNetworkInterfaces().toList()
+        val networkInterfaces = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
         val interfaces = mutableListOf<LibboxNetworkInterface>()
         for (network in networks) {
             val boxInterface = LibboxNetworkInterface()
@@ -144,13 +145,13 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             if (networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
                 dumpFlags = OsConstants.IFF_UP or OsConstants.IFF_RUNNING
             }
-            if (networkInterface.isLoopback) {
+            if (runCatching { networkInterface.isLoopback }.getOrDefault(false)) {
                 dumpFlags = dumpFlags or OsConstants.IFF_LOOPBACK
             }
-            if (networkInterface.isPointToPoint) {
+            if (runCatching { networkInterface.isPointToPoint }.getOrDefault(false)) {
                 dumpFlags = dumpFlags or OsConstants.IFF_POINTOPOINT
             }
-            if (networkInterface.supportsMulticast()) {
+            if (runCatching { networkInterface.supportsMulticast() }.getOrDefault(false)) {
                 dumpFlags = dumpFlags or OsConstants.IFF_MULTICAST
             }
             boxInterface.flags = dumpFlags
@@ -172,14 +173,14 @@ interface PlatformInterfaceWrapper : PlatformInterface {
         @Suppress("DEPRECATION")
         val wifiInfo =
             Application.wifiManager.connectionInfo ?: return null
-        var ssid = wifiInfo.ssid
+        var ssid = wifiInfo.ssid ?: return WIFIState("", "")
         if (ssid == "<unknown ssid>") {
             return WIFIState("", "")
         }
         if (ssid.startsWith("\"") && ssid.endsWith("\"")) {
             ssid = ssid.substring(1, ssid.length - 1)
         }
-        return WIFIState(ssid, wifiInfo.bssid)
+        return WIFIState(ssid, wifiInfo.bssid ?: "")
     }
 
     override fun localDNSTransport(): LocalDNSTransport? = LocalResolver
@@ -204,13 +205,17 @@ interface PlatformInterfaceWrapper : PlatformInterface {
                 )
             }
         }
-        val previous = neighborCallback
-        neighborCallback = callback
+        val previous = synchronized(neighborCallbackLock) {
+            val prev = neighborCallback
+            neighborCallback = callback
+            prev
+        }
         runBlocking(Dispatchers.IO) {
             if (previous != null) {
                 runCatching { RootClient.unregisterNeighborTableCallback(previous) }
             }
-            RootClient.registerNeighborTableCallback(callback)
+            runCatching { RootClient.registerNeighborTableCallback(callback) }
+                .onFailure { Log.w("PlatformInterface", "registerNeighborTableCallback failed", it) }
         }
     }
 
@@ -331,10 +336,14 @@ interface PlatformInterfaceWrapper : PlatformInterface {
     }
 
     override fun closeNeighborMonitor(listener: NeighborUpdateListener?) {
-        val callback = neighborCallback ?: return
-        neighborCallback = null
+        val callback = synchronized(neighborCallbackLock) {
+            val current = neighborCallback ?: return
+            neighborCallback = null
+            current
+        }
         runBlocking(Dispatchers.IO) {
-            RootClient.unregisterNeighborTableCallback(callback)
+            runCatching { RootClient.unregisterNeighborTableCallback(callback) }
+                .onFailure { Log.w("PlatformInterface", "unregisterNeighborTableCallback failed", it) }
         }
     }
 

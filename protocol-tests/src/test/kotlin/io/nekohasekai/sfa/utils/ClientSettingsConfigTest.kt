@@ -329,6 +329,50 @@ class ClientSettingsConfigTest {
         export(dual, "ipv6-on.json")
     }
 
+    @Test
+    fun malformedIpCidrDoesNotBecomeCatchAllAndBareIpNormalizes() {
+        val input =
+            """{"rules":[
+              {"type":"IP_CIDR","value":"not-an-ip","outbound":"direct"},
+              {"type":"IP_CIDR","value":"203.0.113.5","outbound":"direct"},
+              {"type":"IP_CIDR","value":"2606:4700::1","outbound":"direct"}
+            ]}"""
+        val root = JSONObject(UserRoutingConfig.applyToConfig(profile, input))
+        val rules = root.getJSONObject("route").getJSONArray("rules")
+        val ipRules = (0 until rules.length()).map { rules.getJSONObject(it) }.filter { it.has("ip_cidr") }
+        assertEquals(2, ipRules.size)
+        assertEquals("203.0.113.5/32", ipRules[0].getJSONArray("ip_cidr").getString(0))
+        assertEquals("2606:4700::1/128", ipRules[1].getJSONArray("ip_cidr").getString(0))
+        val unkeyedDirect =
+            (0 until rules.length()).map { rules.getJSONObject(it) }.filter {
+                it.optString("outbound") == "direct" &&
+                    !it.has("ip_cidr") && !it.has("domain") && !it.has("ip_is_private")
+            }
+        assertTrue(unkeyedDirect.isEmpty())
+    }
+
+    @Test
+    fun rcodeAndUnbracketedIpv6DnsServersParseSafely() {
+        val input =
+            """{"dns":{"managed":false,"servers":[
+              {"tag":"dns-direct","address":"2606:4700:4700::1111","detour":"direct"},
+              {"tag":"rcode-ok","address":"rcode://success","detour":"direct"}
+            ]}}"""
+        val rootJson =
+            JSONObject(profile).apply {
+                getJSONObject("dns")
+                    .getJSONArray("servers")
+                    .put(JSONObject().put("tag", "rcode-ok").put("type", "rcode").put("rcode", "success"))
+            }
+        val out = JSONObject(UserRoutingConfig.applyToConfig(rootJson.toString(), input))
+        val servers = out.getJSONObject("dns").getJSONArray("servers")
+        val direct = (0 until servers.length()).map { servers.getJSONObject(it) }.first { it.getString("tag") == "dns-direct" }
+        assertEquals("2606:4700:4700::1111", direct.getString("server"))
+        val rcode = (0 until servers.length()).map { servers.getJSONObject(it) }.first { it.getString("tag") == "rcode-ok" }
+        assertFalse(rcode.has("server"))
+        assertFalse(rcode.has("domain_resolver"))
+    }
+
     private fun export(root: JSONObject, name: String) {
         val target = File("build/native-configs").apply { mkdirs() }
         File(target, name).writeText(root.toString(2))

@@ -42,15 +42,30 @@ object DefaultNetworkMonitor {
             }
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                runCatching { stop() }
+                runCatching { stopIfGeneration(token) }
             }
             throw IllegalStateException("Default network unavailable", e)
         } catch (t: Throwable) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                runCatching { stop() }
+                runCatching { stopIfGeneration(token) }
             }
             throw t
         }
+    }
+
+    private suspend fun stopIfGeneration(token: Long) {
+        val ownsGeneration = synchronized(this) {
+            if (monitorGeneration != token) {
+                false
+            } else {
+                monitorGeneration++
+                true
+            }
+        }
+        if (!ownsGeneration) return
+        cancelPendingRegistration()
+        DefaultNetworkListener.stop(this)
+        defaultNetwork = null
     }
 
     suspend fun stop() {

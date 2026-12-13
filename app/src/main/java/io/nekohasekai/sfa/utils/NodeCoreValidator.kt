@@ -18,6 +18,7 @@ internal object NodeCoreValidator {
 
     fun endBatch() {
         engine.get().endBatch()
+        engine.remove()
     }
 
     fun validateOrThrow(node: JSONObject) {

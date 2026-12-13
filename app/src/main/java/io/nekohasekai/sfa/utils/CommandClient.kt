@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 open class CommandClient(
@@ -39,16 +40,20 @@ open class CommandClient(
     private var cachedOutbounds: List<io.nekohasekai.libbox.OutboundGroupItem>? = null
 
     fun addHandler(handler: Handler) {
+        var added = false
+        val groups: List<OutboundGroup>?
+        val outbounds: List<io.nekohasekai.libbox.OutboundGroupItem>?
         synchronized(additionalHandlers) {
             if (!additionalHandlers.contains(handler)) {
                 additionalHandlers.add(handler)
-                cachedGroups?.let { groups ->
-                    handler.updateGroups(groups)
-                }
-                cachedOutbounds?.let { outbounds ->
-                    handler.updateOutbounds(outbounds)
-                }
+                added = true
             }
+            groups = cachedGroups?.toList()
+            outbounds = cachedOutbounds?.toList()
+        }
+        if (added) {
+            groups?.let { handler.updateGroups(it.toMutableList()) }
+            outbounds?.let { handler.updateOutbounds(it) }
         }
     }
 
@@ -109,10 +114,12 @@ open class CommandClient(
     private val access = Any()
     private var connectionEpoch = 0
     private var commandClient: io.nekohasekai.libbox.CommandClient? = null
+    private var connectJob: Job? = null
 
     fun connect() {
         val epoch: Int
         val previousClient: io.nekohasekai.libbox.CommandClient?
+        val previousJob: Job?
         synchronized(additionalHandlers) {
             cachedGroups = null
             cachedOutbounds = null
@@ -121,7 +128,10 @@ open class CommandClient(
             epoch = ++connectionEpoch
             previousClient = commandClient
             commandClient = null
+            previousJob = connectJob
+            connectJob = null
         }
+        previousJob?.cancel()
         // A remote connect dials over the network and blocks until the probe
         // completes, so it must run off the main thread.
         if (previousClient != null) {
@@ -129,7 +139,7 @@ open class CommandClient(
             // bump, so the owner-initiated disconnect is reported deterministically.
             getAllHandlers().forEach { it.onDisconnected() }
         }
-        scope.launch(Dispatchers.IO) {
+        val launched = scope.launch(Dispatchers.IO) {
             previousClient?.apply {
                 runCatching {
                     disconnect()
@@ -188,11 +198,19 @@ open class CommandClient(
                 }
             }
         }
+        synchronized(access) {
+            if (epoch == connectionEpoch && !launched.isCompleted) {
+                connectJob = launched
+            } else if (epoch != connectionEpoch) {
+                launched.cancel()
+            }
+        }
     }
 
     @OptIn(DelicateCoroutinesApi::class)
     fun disconnect() {
         val client: io.nekohasekai.libbox.CommandClient?
+        val pendingJob: Job?
         synchronized(additionalHandlers) {
             cachedGroups = null
             cachedOutbounds = null
@@ -201,7 +219,10 @@ open class CommandClient(
             connectionEpoch++
             client = commandClient
             commandClient = null
+            pendingJob = connectJob
+            connectJob = null
         }
+        pendingJob?.cancel()
         if (client != null) {
             getAllHandlers().forEach { it.onDisconnected() }
             // The owning scope may already be cancelled when this is called from

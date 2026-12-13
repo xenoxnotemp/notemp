@@ -31,7 +31,7 @@ fun getProps(propName: String): String {
     val propsFile = rootProject.file("local.properties")
     if (propsFile.exists()) {
         val props = Properties()
-        props.load(FileInputStream(propsFile))
+        FileInputStream(propsFile).use { props.load(it) }
         val value = props.getProperty(propName)
         if (value != null) {
             return value
@@ -44,7 +44,7 @@ fun getVersionProps(propName: String): String {
     val propsFile = rootProject.file("version.properties")
     if (propsFile.exists()) {
         val props = Properties()
-        props.load(FileInputStream(propsFile))
+        FileInputStream(propsFile).use { props.load(it) }
         val value = props.getProperty(propName)
         if (value != null) {
             return value
@@ -184,7 +184,6 @@ android {
             val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
             var fileName = output.outputFileName
             fileName = fileName.replace("-release", "")
-            fileName = fileName.replace("-play", "-play")
             fileName = fileName.replace("-otherLegacy", "-legacy-android-5")
             fileName = fileName.replace("-other", "")
             output.outputFileName = fileName
@@ -245,7 +244,6 @@ dependencies {
     "playImplementation"("androidx.webkit:webkit:$webkitVersion24")
     "playImplementation"("androidx.core:core-ktx:$coreVersion24")
     "playImplementation"("com.google.android.material:material:$materialVersion24")
-    "playAnnotationProcessor"("androidx.room:room-compiler:$roomVersion24")
     "kspPlay"("androidx.room:room-compiler:$roomVersion24")
 
     "otherImplementation"("androidx.lifecycle:lifecycle-livedata-ktx:$lifecycleVersion24")
@@ -357,6 +355,11 @@ dependencies {
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
     implementation("com.github.jeziellago:compose-markdown:0.7.2")
     implementation("org.kodein.emoji:emoji-kt:2.5.0")
+
+    testImplementation("org.robolectric:robolectric:4.12")
+    testImplementation("androidx.test:core-ktx:1.5.0")
+    testImplementation("androidx.test.ext:junit:1.1.5")
+    testImplementation("androidx.test:rules:1.5.0")
 }
 
 val playCredentialsJSON = rootProject.file("service-account-credentials.json")
@@ -398,12 +401,4 @@ spotless {
         target("src/**/*.java")
         googleJavaFormat()
     }
-}
-
-dependencies {
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.12")
-    testImplementation("androidx.test:core-ktx:1.5.0")
-    testImplementation("androidx.test.ext:junit:1.1.5")
-    testImplementation("androidx.test:rules:1.5.0")
 }
