@@ -519,7 +519,7 @@ class DashboardViewModel :
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                sendErrorMessage("Не удалось обновить подписку: ошибка загрузки или проверки конфигурации")
+                sendErrorMessage("Не удалось обновить подписку: ${ImportResultFormatter.fetchFailureReason(e)}")
             } finally {
                 updateState { copy(updatingProfileIds = updatingProfileIds - profile.id) }
             }
@@ -546,7 +546,7 @@ class DashboardViewModel :
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        "${profile.name}\nНе удалось обновить: ошибка загрузки или проверки конфигурации"
+                        "${profile.name}\nНе удалось обновить: ${ImportResultFormatter.fetchFailureReason(e)}"
                     } finally {
                         updateState { copy(updatingProfileIds = updatingProfileIds - profile.id) }
                     }

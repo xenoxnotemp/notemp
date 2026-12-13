@@ -7,13 +7,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.DragInteraction
@@ -24,9 +17,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -81,9 +75,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -99,6 +96,7 @@ import io.nekohasekai.sfa.compose.component.RemoteControlMenuItems
 import io.nekohasekai.sfa.compose.component.rememberRemoteServers
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
+import io.nekohasekai.sfa.compose.util.AnsiColorUtils
 import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.utils.RemoteControlManager
@@ -377,8 +375,8 @@ fun LogScreen(
                         )
                         TextButton(
                             onClick = { resolvedViewModel.setLogLevel(LogLevel.Default) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = Modifier.height(24.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.heightIn(min = 36.dp),
                         ) {
                             Text(
                                 text = stringResource(R.string.clear_filter),
@@ -392,20 +390,8 @@ fun LogScreen(
             // Show search bar with animation
             AnimatedVisibility(
                 visible = uiState.isSearchActive,
-                enter =
-                expandVertically(
-                    animationSpec = tween(UiMotion.DURATION_NORMAL),
-                ) +
-                    fadeIn(
-                        animationSpec = tween(UiMotion.DURATION_NORMAL),
-                    ),
-                exit =
-                shrinkVertically(
-                    animationSpec = tween(UiMotion.DURATION_NORMAL),
-                ) +
-                    fadeOut(
-                        animationSpec = tween(UiMotion.DURATION_NORMAL),
-                    ),
+                enter = UiMotion.expandEnter,
+                exit = UiMotion.shrinkExit,
             ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -457,8 +443,10 @@ fun LogScreen(
             }
 
             if (uiState.errorMessage != null) {
+                val clipboard = LocalClipboardManager.current
+                val errText = uiState.errorMessage ?: ""
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
@@ -466,48 +454,83 @@ fun LogScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = uiState.errorTitle ?: "Error",
+                            text = uiState.errorTitle ?: stringResource(R.string.error_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        Text(
-                            text = uiState.errorMessage ?: "",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        SelectionContainer {
+                            Text(
+                                text = errText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (errText.isNotBlank()) {
+                            TextButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(errText))
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.copied_to_clipboard),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                            ) {
+                                Text(stringResource(R.string.per_app_proxy_action_copy))
+                            }
+                        }
                     }
                 }
             } else if (uiState.logs.isEmpty()) {
+                val hasActiveFilter = uiState.hasUnfilteredLogs &&
+                    (uiState.searchQuery.isNotEmpty() || uiState.filterLogLevel != LogLevel.Default)
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            text = if (showStatusInfo) {
-                                when {
-                                    remoteServer != null && !uiState.isConnected ->
-                                        stringResource(R.string.remote_connecting)
+                        if (hasActiveFilter) {
+                            Text(
+                                text = "Нет совпадений по фильтру",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(
+                                onClick = {
+                                    resolvedViewModel.updateSearchQuery("")
+                                    resolvedViewModel.setLogLevel(LogLevel.Default)
+                                },
+                            ) {
+                                Text(stringResource(R.string.clear_filter))
+                            }
+                        } else {
+                            Text(
+                                text = if (showStatusInfo) {
+                                    when {
+                                        remoteServer != null && !uiState.isConnected ->
+                                            stringResource(R.string.remote_connecting)
 
-                                    remoteServer != null -> stringResource(R.string.status_started)
-                                    serviceStatus == Status.Started -> stringResource(R.string.status_started)
-                                    serviceStatus == Status.Starting -> stringResource(R.string.status_starting)
-                                    serviceStatus == Status.Stopping -> stringResource(R.string.status_stopping)
-                                    else -> stringResource(R.string.status_default)
-                                }
-                            } else {
-                                emptyStateMessage
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                                        remoteServer != null -> stringResource(R.string.status_started)
+                                        serviceStatus == Status.Started -> stringResource(R.string.status_started)
+                                        serviceStatus == Status.Starting -> stringResource(R.string.status_starting)
+                                        serviceStatus == Status.Stopping -> stringResource(R.string.status_stopping)
+                                        else -> stringResource(R.string.status_default)
+                                    }
+                                } else {
+                                    emptyStateMessage
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             } else {
                 // Log list
+                val isDarkLogs = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                 val bottomPadding = when {
                     showStartFab -> 88.dp
                     showStatusBar -> 74.dp
@@ -529,8 +552,15 @@ fun LogScreen(
                         items = uiState.logs,
                         key = { _, log -> log.id },
                     ) { index, log ->
+                        val displayAnnotated = if (isDarkLogs) {
+                            log.annotatedString
+                        } else {
+                            remember(log.id) {
+                                AnsiColorUtils.ansiToAnnotatedString(log.entry.message, darkTheme = false)
+                            }
+                        }
                         LogItem(
-                            annotatedString = log.annotatedString,
+                            annotatedString = displayAnnotated,
                             index = index,
                             isSelected = uiState.selectedLogIndices.contains(index),
                             isSelectionMode = uiState.isSelectionMode,
@@ -879,8 +909,8 @@ fun LogScreen(
             // Use fade animation on API 23 to avoid OpenGLRenderer crash with scale transforms
             AnimatedVisibility(
                 visible = !isAtBottom && !uiState.isSelectionMode && uiState.logs.isNotEmpty(),
-                enter = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) scaleIn() else fadeIn(),
-                exit = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) scaleOut() else fadeOut(),
+                enter = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) UiMotion.fabScaleIn else UiMotion.fadeEnter,
+                exit = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) UiMotion.fabScaleOut else UiMotion.fadeExit,
             ) {
                 FloatingActionButton(
                     onClick = { resolvedViewModel.scrollToBottom() },

@@ -2,7 +2,6 @@ package io.nekohasekai.sfa.compose.screen.dashboard
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -82,6 +81,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compat.LazyColumnCompat
 import io.nekohasekai.sfa.compat.rememberOverscrollEffectCompat
+import io.nekohasekai.sfa.compose.base.SelectableMessageDialog
 import io.nekohasekai.sfa.compose.component.SnackbarHost
 import io.nekohasekai.sfa.compose.model.Group
 import io.nekohasekai.sfa.compose.model.GroupItem
@@ -754,6 +754,26 @@ private fun ProxyChip(
     modifier: Modifier = Modifier,
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
+    var showProbeDetail by remember { mutableStateOf(false) }
+    val hasFailedProbe = item.urlTestTime > 0L && item.urlTestDelay <= 0 &&
+        item.probeStatus.isNotBlank() && item.probeStatus != "SUCCESS"
+
+    if (showProbeDetail) {
+        val message = buildString {
+            append(item.tag)
+            append("\nСтатус: ")
+            append(probeStatusLabel(item.probeStatus).ifBlank { item.probeStatus })
+            if (item.probeDetail.isNotBlank()) {
+                append("\nДетали: ")
+                append(item.probeDetail)
+            }
+        }
+        SelectableMessageDialog(
+            title = "Детали проверки",
+            message = message,
+            onDismiss = { showProbeDetail = false },
+        )
+    }
 
     val chipShape = MaterialTheme.shapes.medium
     val container by
@@ -763,7 +783,7 @@ private fun ProxyChip(
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLowest
             },
-            animationSpec = tween(UiMotion.DURATION_QUICK),
+            animationSpec = UiMotion.quickTween(),
             label = "serverSelection",
         )
 
@@ -856,6 +876,11 @@ private fun ProxyChip(
                             text = probeStatusLabel(item.probeStatus),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
+                            modifier = if (hasFailedProbe) {
+                                Modifier.clickable { showProbeDetail = true }
+                            } else {
+                                Modifier
+                            },
                         )
                     }
                 }
@@ -865,12 +890,22 @@ private fun ProxyChip(
         DropdownMenu(expanded = showContextMenu, onDismissRequest = { showContextMenu = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.url_test)) },
-                leadingIcon = { Icon(Icons.Default.Speed, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Default.Speed, null) },
                 onClick = {
                     showContextMenu = false
                     onUrlTest()
                 },
             )
+            if (hasFailedProbe) {
+                DropdownMenuItem(
+                    text = { Text("Детали проверки") },
+                    leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                    onClick = {
+                        showContextMenu = false
+                        showProbeDetail = true
+                    },
+                )
+            }
         }
     }
 }
@@ -1107,6 +1142,27 @@ private fun ServerListRow(
     modifier: Modifier = Modifier,
 ) {
     var menu by remember { mutableStateOf(false) }
+    var showProbeDetail by remember { mutableStateOf(false) }
+    val hasFailedProbe = item.urlTestTime > 0 && item.urlTestDelay <= 0 &&
+        item.probeStatus.isNotBlank() && item.probeStatus != "SUCCESS"
+
+    if (showProbeDetail) {
+        val message = buildString {
+            append(item.tag)
+            append("\nСтатус: ")
+            append(probeStatusLabel(item.probeStatus).ifBlank { item.probeStatus })
+            if (item.probeDetail.isNotBlank()) {
+                append("\nДетали: ")
+                append(item.probeDetail)
+            }
+        }
+        SelectableMessageDialog(
+            title = "Детали проверки",
+            message = message,
+            onDismiss = { showProbeDetail = false },
+        )
+    }
+
     val color by
         animateColorAsState(
             if (isSelected) {
@@ -1114,6 +1170,7 @@ private fun ServerListRow(
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLow
             },
+            animationSpec = UiMotion.quickTween(),
             label = "serverRowSelection",
         )
     Box(modifier) {
@@ -1163,6 +1220,11 @@ private fun ServerListRow(
                         probeStatusLabel(item.probeStatus),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
+                        modifier = if (hasFailedProbe) {
+                            Modifier.clickable { showProbeDetail = true }
+                        } else {
+                            Modifier
+                        },
                     )
                 }
                 if (isSelected) {
@@ -1187,6 +1249,16 @@ private fun ServerListRow(
                     onUrlTest()
                 },
             )
+            if (hasFailedProbe) {
+                DropdownMenuItem(
+                    text = { Text("Детали проверки") },
+                    leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                    onClick = {
+                        menu = false
+                        showProbeDetail = true
+                    },
+                )
+            }
         }
     }
 }

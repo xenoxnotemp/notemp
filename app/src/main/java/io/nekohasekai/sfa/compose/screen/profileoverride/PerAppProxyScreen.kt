@@ -6,10 +6,6 @@ import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -85,6 +82,7 @@ import io.nekohasekai.sfa.compose.shared.SortMode
 import io.nekohasekai.sfa.compose.shared.buildDisplayPackages
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.database.Settings
 import io.nekohasekai.sfa.ktx.clipboardText
@@ -426,12 +424,13 @@ fun PerAppProxyScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(scaffoldPadding),
+            .padding(scaffoldPadding)
+            .imePadding(),
     ) {
         AnimatedVisibility(
             visible = isLoading,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = UiMotion.fadeEnter,
+            exit = UiMotion.fadeExit,
         ) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
@@ -454,8 +453,8 @@ fun PerAppProxyScreen(
 
         AnimatedVisibility(
             visible = isSearchActive,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
+            enter = UiMotion.expandEnter,
+            exit = UiMotion.shrinkExit,
         ) {
             val focusRequester = remember { FocusRequester() }
 

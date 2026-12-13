@@ -2,10 +2,6 @@ package io.nekohasekai.sfa.compose.screen.profile
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,8 +64,10 @@ import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.compose.util.ProfileIcons
 import io.nekohasekai.sfa.compose.util.RelativeTimeFormatter
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.compose.util.icons.MaterialIconsLibrary
 import io.nekohasekai.sfa.database.TypedProfile
+import io.nekohasekai.sfa.utils.SubscriptionImportReport
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,6 +145,18 @@ fun EditProfileScreen(
         )
     }
 
+    var showSavedImportReport by remember { mutableStateOf(false) }
+    val savedImportReport = remember(uiState.profile?.typed?.path, uiState.lastUpdated) {
+        uiState.profile?.typed?.path?.let(SubscriptionImportReport::read)
+    }
+    if (showSavedImportReport && savedImportReport != null) {
+        SelectableMessageDialog(
+            title = "Отчёт импорта",
+            message = savedImportReport.displayText(),
+            onDismiss = { showSavedImportReport = false },
+        )
+    }
+
     // Unsaved changes dialog
     if (showUnsavedChangesDialog) {
         AlertDialog(
@@ -216,7 +226,7 @@ fun EditProfileScreen(
         }
 
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().imePadding(),
     ) {
         val scaffoldPadding = LocalScaffoldPadding.current
 
@@ -436,7 +446,11 @@ fun EditProfileScreen(
                                 )
                             }
 
-                            AnimatedVisibility(visible = uiState.autoUpdate) {
+                            AnimatedVisibility(
+                                visible = uiState.autoUpdate,
+                                enter = UiMotion.expandEnter,
+                                exit = UiMotion.shrinkExit,
+                            ) {
                                 OutlinedTextField(
                                     value = uiState.autoUpdateInterval.toString(),
                                     onValueChange = viewModel::updateAutoUpdateInterval,
@@ -534,14 +548,54 @@ fun EditProfileScreen(
                                 )
                             }
                         }
+
+                        if (savedImportReport != null) {
+                            Surface(
+                                modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { showSavedImportReport = true },
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Row(
+                                    modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Отчёт последнего импорта",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = savedImportReport.summary(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
         AnimatedVisibility(
             visible = uiState.hasChanges,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = UiMotion.expandEnter,
+            exit = UiMotion.shrinkExit,
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Surface(

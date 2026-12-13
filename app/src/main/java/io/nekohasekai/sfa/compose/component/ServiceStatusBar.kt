@@ -1,10 +1,6 @@
 package io.nekohasekai.sfa.compose.component
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,12 +15,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Cable
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
+import io.nekohasekai.sfa.compose.util.UiMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,8 +54,8 @@ fun ServiceStatusBar(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically { it } + fadeIn(),
-        exit = slideOutVertically { it } + fadeOut(),
+        enter = UiMotion.barSlideIn,
+        exit = UiMotion.barSlideOut,
         modifier = modifier,
     ) {
         Column(
@@ -69,15 +67,28 @@ fun ServiceStatusBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StatusItem(
-                    when (serviceStatus) {
-                        Status.Starting -> "Подключение…"
-                        Status.Started -> "Подключено"
-                        Status.Stopping -> "Отключение…"
-                        else -> "Не подключено"
-                    },
-                    Modifier.weight(1f),
-                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (serviceStatus == Status.Starting || serviceStatus == Status.Stopping) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    StatusItem(
+                        when (serviceStatus) {
+                            Status.Starting -> "Подключение…"
+                            Status.Started -> "Подключено"
+                            Status.Stopping -> "Отключение…"
+                            else -> "Не подключено"
+                        },
+                        Modifier.weight(1f),
+                    )
+                }
                 FilledTonalButton(
                     onClick = onConnectionsClick,
                     contentPadding = PaddingValues(horizontal = 10.dp),

@@ -1,7 +1,7 @@
 package io.nekohasekai.sfa.compose
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import io.nekohasekai.sfa.compose.util.UiMotion
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,7 +34,7 @@ fun LineChart(
         if (animate) {
             animationProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 300),
+                animationSpec = UiMotion.normalTween(),
             )
         }
     }

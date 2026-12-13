@@ -678,4 +678,82 @@
     <string name="taildrop_notification_title">Отправка файлов</string>
     <string name="taildrop" translatable="false">Taildrop</string>
     <string name="endpoint_browser_navigation_failed">Ошибка навигации браузера: %1$s</string>
+
+    <!-- Subscription errors -->
+    <string name="error_subscription_tls_timeout">Не удалось установить защищённое соединение с сервером подписки (таймаут TLS)</string>
+    <string name="error_subscription_tls">Не удалось установить защищённое соединение с сервером подписки</string>
+    <string name="error_subscription_dns">Не удалось определить адрес сервера подписки</string>
+    <string name="error_subscription_timeout">Превышено время ожидания соединения</string>
+    <string name="error_subscription_http_auth">Сервер подписки отклонил запрос</string>
+    <string name="error_subscription_http">Сервер подписки вернул ошибку</string>
+    <string name="error_subscription_connection">Не удалось подключиться к серверу подписки</string>
+    <string name="error_subscription_unknown">Не удалось обновить подписку</string>
+
+    <!-- Battery & permissions -->
+    <string name="allow_background_work">Разрешить фоновую работу</string>
+    <string name="battery_optimization_active">Оптимизация батареи ограничивает работу приложения</string>
+    <string name="battery_optimization_ignored">Оптимизация батареи для приложения отключена</string>
+    <string name="battery_settings_unavailable">Не удалось открыть настройки батареи на этом устройстве</string>
+    <string name="local_network_permission_title">Доступ к локальной сети</string>
+    <string name="local_network_permission_description">В Android 17 и новее требуется разрешение на доступ к локальной сети для работы с Wi‑Fi или Ethernet. Система запрашивает его как доступ к устройствам поблизости.</string>
+
+    <!-- Tailscale SSH / Terminal -->
+    <string name="tailscale_ssh_close_session">Закрыть сессию</string>
+    <string name="terminal_notification_channel">Уведомления терминала</string>
+
+    <!-- USB/IP -->
+    <string name="title_usbip">USB/IP</string>
+    <string name="usbip_with_tag">USB/IP: %1$s</string>
+    <string name="usbip_no_server">Сервер usbip-server не найден</string>
+    <string name="usbip_no_devices">Выберите USB-устройство для передачи через этот usbip-server.</string>
+    <string name="usbip_no_usb_devices">USB-устройства не подключены</string>
+    <string name="usbip_connect_device">Подключить USB-устройство</string>
+    <string name="usbip_detach">Отключить</string>
+    <string name="usbip_state_attaching">Подключение…</string>
+    <string name="usbip_state_ready">Готово</string>
+    <string name="usbip_state_error">Ошибка</string>
+    <string name="usbip_state_idle">Ожидание</string>
+    <string name="usbip_state_attached">Подключено</string>
+    <string name="usbip_state_unavailable">Недоступно</string>
+    <string name="usbip_identity">Идентификация</string>
+    <string name="usbip_connection">Подключение</string>
+    <string name="usbip_class_interfaces">Класс и интерфейсы</string>
+    <string name="usbip_product">Устройство</string>
+    <string name="usbip_serial">Серийный номер</string>
+    <string name="usbip_version">Версия</string>
+    <string name="usbip_bus_id">Bus ID</string>
+    <string name="usbip_backend">Бэкенд</string>
+    <string name="usbip_speed">Скорость</string>
+    <string name="usbip_bus_device">Шина / Устройство</string>
+    <string name="usbip_device_class">Класс устройства</string>
+    <string name="usbip_configuration">Конфигурация</string>
+    <string name="usbip_interface">Интерфейс %1$d</string>
+    <string name="usbip_notification_title">Общий доступ USB/IP</string>
+    <plurals name="usbip_notification_text">
+        <item quantity="one">Передаётся %1$d USB-устройство</item>
+        <item quantity="few">Передаётся %1$d USB-устройства</item>
+        <item quantity="many">Передаётся %1$d USB-устройств</item>
+        <item quantity="other">Передаётся %1$d USB-устройства</item>
+    </plurals>
+
+    <!-- Endpoints -->
+    <string name="endpoint_status">Статус</string>
+    <string name="endpoint_state">Состояние</string>
+    <string name="endpoint_authentication">Аутентификация</string>
+    <string name="endpoint_open_auth_url">Открыть URL авторизации</string>
+    <string name="endpoint_open_auth_url_qr_code">Показать QR-код URL авторизации</string>
+    <string name="endpoint_server">Сервер</string>
+    <string name="endpoint_network">Сеть</string>
+    <string name="endpoint_cipher">Шифр</string>
+    <string name="endpoint_flavor">Тип</string>
+    <string name="endpoint_transport">Транспорт</string>
+    <string name="endpoint_connected">Подключено</string>
+    <string name="endpoint_username">Имя пользователя</string>
+    <string name="endpoint_password">Пароль</string>
+    <string name="endpoint_response">Ответ</string>
+    <string name="endpoint_submit">Отправить</string>
+    <string name="endpoint_continue">Продолжить</string>
+    <string name="endpoint_verifying">Проверка</string>
+    <string name="endpoint_browser_too_many_windows">Страница аутентификации открыла слишком много окон браузера.</string>
+    <string name="endpoint_browser_profile_unavailable">Аутентификация через браузер недоступна на этом устройстве.</string>
 </resources>

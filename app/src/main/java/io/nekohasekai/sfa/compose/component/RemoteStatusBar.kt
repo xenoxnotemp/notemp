@@ -1,16 +1,13 @@
 package io.nekohasekai.sfa.compose.component
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.nekohasekai.sfa.R
+import io.nekohasekai.sfa.compose.util.UiMotion
 
 // Mirrors the remote status pill of the Apple clients: server name (or
 // connecting state), groups/connections shortcuts, the remote service uptime,
@@ -47,8 +45,8 @@ fun RemoteStatusBar(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically { it } + fadeIn(),
-        exit = slideOutVertically { it } + fadeOut(),
+        enter = UiMotion.barSlideIn,
+        exit = UiMotion.barSlideOut,
         modifier = modifier,
     ) {
         Surface(
@@ -78,7 +76,8 @@ fun RemoteStatusBar(
                 if (isConnected) {
                     Row(
                         modifier =
-                        Modifier.clip(RoundedCornerShape(8.dp))
+                        Modifier.heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(MaterialTheme.colorScheme.secondaryContainer)
                             .clickable(onClick = onConnectionsClick)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -103,7 +102,8 @@ fun RemoteStatusBar(
 
                 Row(
                     modifier =
-                    Modifier.clip(RoundedCornerShape(8.dp))
+                    Modifier.heightIn(min = 40.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer)
                         .clickable(onClick = onDisconnectClick)
                         .padding(horizontal = 12.dp, vertical = 8.dp),

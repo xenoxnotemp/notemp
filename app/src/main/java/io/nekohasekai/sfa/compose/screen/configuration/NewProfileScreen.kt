@@ -4,10 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,10 +12,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import io.nekohasekai.sfa.compose.util.UiMotion
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -155,7 +152,7 @@ fun NewProfileScreen(
 
     val scaffoldPadding = LocalScaffoldPadding.current
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().imePadding()) {
         Column(
             modifier =
             Modifier
@@ -293,8 +290,8 @@ fun NewProfileScreen(
             // Local Profile Options
             AnimatedVisibility(
                 visible = uiState.profileType == ProfileType.Local,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
+                enter = UiMotion.expandEnter,
+                exit = UiMotion.shrinkExit,
             ) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -395,6 +392,8 @@ fun NewProfileScreen(
 
                         AnimatedVisibility(
                             visible = uiState.profileSource == ProfileSource.Import,
+                            enter = UiMotion.expandEnter,
+                            exit = UiMotion.shrinkExit,
                         ) {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -462,8 +461,8 @@ fun NewProfileScreen(
             // Remote Profile Options
             AnimatedVisibility(
                 visible = uiState.profileType == ProfileType.Remote,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
+                enter = UiMotion.expandEnter,
+                exit = UiMotion.shrinkExit,
             ) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -527,7 +526,11 @@ fun NewProfileScreen(
                             )
                         }
 
-                        AnimatedVisibility(visible = uiState.autoUpdate) {
+                        AnimatedVisibility(
+                            visible = uiState.autoUpdate,
+                            enter = UiMotion.expandEnter,
+                            exit = UiMotion.shrinkExit,
+                        ) {
                             OutlinedTextField(
                                 value = uiState.autoUpdateInterval.toString(),
                                 onValueChange = viewModel::updateAutoUpdateInterval,

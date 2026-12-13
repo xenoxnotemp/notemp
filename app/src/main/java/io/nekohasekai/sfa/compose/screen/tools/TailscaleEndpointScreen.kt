@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compose.component.qr.QRCodeDialog
+import io.nekohasekai.sfa.compose.theme.rememberSemanticColors
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.compose.util.QRCodeGenerator
@@ -516,11 +517,12 @@ private fun PeerItem(
             modifier = Modifier.height(24.dp),
             contentAlignment = Alignment.Center,
         ) {
+            val semantics = rememberSemanticColors()
             Box(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(if (peer.online) Color(0xFF4CAF50) else Color.Gray),
+                    .background(if (peer.online) semantics.success else semantics.neutral),
             )
         }
         Column(
@@ -570,14 +572,14 @@ private fun peerBadges(peer: TailscalePeerData): List<PeerBadge> {
     if (!peer.online) return emptyList()
     val badges = mutableListOf<PeerBadge>()
     if (peer.shareeNode) {
-        badges += PeerBadge(stringResource(R.string.tailscale_shared_in), Color(0xFFF44336))
+        badges += PeerBadge(stringResource(R.string.tailscale_shared_in), Color(0xFFC62828))
     }
     if (peer.exitNodeOption) {
-        badges += PeerBadge(stringResource(R.string.tailscale_exit_node), Color(0xFF2196F3))
+        badges += PeerBadge(stringResource(R.string.tailscale_exit_node), Color(0xFF1565C0))
     }
     when {
         peer.expired -> {
-            badges += PeerBadge(stringResource(R.string.tailscale_expired), Color(0xFFF44336))
+            badges += PeerBadge(stringResource(R.string.tailscale_expired), Color(0xFFC62828))
         }
         peer.keyExpiry > 0 -> {
             val expiryMs = peer.keyExpiry * 1000
@@ -590,15 +592,15 @@ private fun peerBadges(peer: TailscalePeerData): List<PeerBadge> {
                     DateUtils.MINUTE_IN_MILLIS,
                     DateUtils.FORMAT_ABBREV_RELATIVE,
                 ).toString()
-                badges += PeerBadge(stringResource(R.string.tailscale_expires_relative, rel), Color.Gray)
+                badges += PeerBadge(stringResource(R.string.tailscale_expires_relative, rel), Color(0xFF546E7A))
             }
         }
         else -> {
-            badges += PeerBadge(stringResource(R.string.tailscale_key_expiry_disabled), Color.Gray)
+            badges += PeerBadge(stringResource(R.string.tailscale_key_expiry_disabled), Color(0xFF546E7A))
         }
     }
     if (peer.sshHostKeys.isNotEmpty()) {
-        badges += PeerBadge(stringResource(R.string.tailscale_ssh), Color(0xFF4CAF50))
+        badges += PeerBadge(stringResource(R.string.tailscale_ssh), Color(0xFF2E7D32))
     }
     return badges
 }
@@ -617,9 +619,13 @@ private fun PeerBadgeView(badge: PeerBadge) {
     )
 }
 
-private fun stateColor(state: String): Color = when (state) {
-    "Running" -> Color(0xFF4CAF50)
-    "NeedsLogin", "NeedsMachineAuth" -> Color(0xFFFF9800)
-    "Starting" -> Color(0xFFFFEB3B)
-    else -> Color.Gray
+@Composable
+private fun stateColor(state: String): Color {
+    val semantics = rememberSemanticColors()
+    return when (state) {
+        "Running" -> semantics.success
+        "NeedsLogin", "NeedsMachineAuth" -> semantics.warning
+        "Starting" -> semantics.info
+        else -> semantics.neutral
+    }
 }

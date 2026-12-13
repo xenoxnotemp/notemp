@@ -59,6 +59,7 @@ import io.nekohasekai.sfa.compose.base.UiEvent
 import io.nekohasekai.sfa.compose.base.rememberApplyServiceChangeNotifier
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.database.Settings
 import kotlinx.coroutines.Dispatchers
@@ -316,7 +317,11 @@ fun OOMReportListScreen(
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )
-                        AnimatedVisibility(visible = oomKillerEnabled) {
+                        AnimatedVisibility(
+                            visible = oomKillerEnabled,
+                            enter = UiMotion.expandEnter,
+                            exit = UiMotion.shrinkExit,
+                        ) {
                             Column {
                                 ListItem(
                                     headlineContent = {

@@ -33,4 +33,5 @@ data class LogUiState(
     val selectedLogIndices: Set<Int> = emptySet(),
     val errorTitle: String? = null,
     val errorMessage: String? = null,
+    val hasUnfilteredLogs: Boolean = false,
 )

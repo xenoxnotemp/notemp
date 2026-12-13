@@ -1,9 +1,6 @@
 package io.nekohasekai.sfa.compose.screen.dashboard
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -16,10 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import io.nekohasekai.sfa.compose.util.UiMotion
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -136,7 +135,8 @@ fun DashboardSettingsBottomSheet(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.8f),
+                .fillMaxHeight(0.8f)
+                .navigationBarsPadding(),
         ) {
             // Header with reset button
             Row(
@@ -275,11 +275,7 @@ fun DashboardSettingsBottomSheet(
                         },
                         modifier =
                         animateItemCompat(
-                            placementSpec =
-                            spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessLow,
-                            ),
+                            placementSpec = UiMotion.reorderSpring(),
                         ),
                     )
                 }
@@ -308,7 +304,7 @@ fun DashboardItemCard(
 
     val cardElevation by animateDpAsState(
         targetValue = if (isDragging) 6.dp else 1.dp,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = UiMotion.normalTween(),
         label = "elevation",
     )
 
@@ -356,26 +352,29 @@ fun DashboardItemCard(
                     onDrag(delta)
                 }
 
-            Icon(
-                imageVector = Icons.Default.DragHandle,
-                contentDescription = stringResource(R.string.drag_to_reorder),
-                modifier =
-                Modifier
-                    .size(24.dp)
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
                     .draggable(
                         state = draggableState,
                         orientation = Orientation.Vertical,
                         onDragStarted = { onDragStart() },
                         onDragStopped = { onDragEnd() },
-                    )
-                    .padding(4.dp),
-                tint =
-                if (isDragging) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DragHandle,
+                    contentDescription = stringResource(R.string.drag_to_reorder),
+                    modifier = Modifier.size(24.dp),
+                    tint =
+                    if (isDragging) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
 
             // Card icon
             Icon(

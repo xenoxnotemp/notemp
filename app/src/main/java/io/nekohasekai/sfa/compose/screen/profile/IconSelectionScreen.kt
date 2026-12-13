@@ -1,11 +1,6 @@
 package io.nekohasekai.sfa.compose.screen.profile
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +10,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -168,20 +162,8 @@ fun IconSelectionScreen(currentIconId: String?, onIconSelected: (String?) -> Uni
             // Show search bar with animation
             AnimatedVisibility(
                 visible = isSearchActive,
-                enter =
-                expandVertically(
-                    animationSpec = tween(UiMotion.DURATION_NORMAL),
-                ) +
-                    fadeIn(
-                        animationSpec = tween(UiMotion.DURATION_NORMAL),
-                    ),
-                exit =
-                shrinkVertically(
-                    animationSpec = tween(UiMotion.DURATION_NORMAL),
-                ) +
-                    fadeOut(
-                        animationSpec = tween(UiMotion.DURATION_NORMAL),
-                    ),
+                enter = UiMotion.expandEnter,
+                exit = UiMotion.shrinkExit,
             ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -250,7 +232,11 @@ fun IconSelectionScreen(currentIconId: String?, onIconSelected: (String?) -> Uni
                     .padding(horizontal = 16.dp),
             ) {
                 // View mode tabs (only show when not searching)
-                AnimatedVisibility(visible = searchQuery.isEmpty()) {
+                AnimatedVisibility(
+                    visible = searchQuery.isEmpty(),
+                    enter = UiMotion.expandEnter,
+                    exit = UiMotion.shrinkExit,
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -300,7 +286,11 @@ fun IconSelectionScreen(currentIconId: String?, onIconSelected: (String?) -> Uni
                 }
 
                 // Back button when category is selected
-                AnimatedVisibility(visible = selectedCategory != null && searchQuery.isEmpty()) {
+                AnimatedVisibility(
+                    visible = selectedCategory != null && searchQuery.isEmpty(),
+                    enter = UiMotion.expandEnter,
+                    exit = UiMotion.shrinkExit,
+                ) {
                     TextButton(
                         onClick = {
                             selectedCategory = null
