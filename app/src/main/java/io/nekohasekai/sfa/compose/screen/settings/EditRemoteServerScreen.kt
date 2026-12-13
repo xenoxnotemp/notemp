@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -45,8 +46,7 @@ import androidx.navigation.NavController
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.RemoteConnectionOptions
 import io.nekohasekai.sfa.R
-import io.nekohasekai.sfa.compose.theme.ServiceError
-import io.nekohasekai.sfa.compose.theme.ServiceRunning
+import io.nekohasekai.sfa.compose.theme.rememberSemanticColors
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.database.RemoteServer
@@ -145,12 +145,14 @@ fun EditRemoteServerScreen(navController: NavController, serverId: Long = -1L) {
     }
 
     val scaffoldPadding = LocalScaffoldPadding.current
+    val semanticColors = rememberSemanticColors()
 
     Column(
         modifier =
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(
@@ -214,7 +216,13 @@ fun EditRemoteServerScreen(navController: NavController, serverId: Long = -1L) {
                         } else {
                             Icons.Default.Visibility
                         },
-                        contentDescription = null,
+                        contentDescription = stringResource(
+                            if (secretVisible) {
+                                R.string.content_description_hide_secret
+                            } else {
+                                R.string.content_description_show_secret
+                            },
+                        ),
                     )
                 }
             },
@@ -239,9 +247,9 @@ fun EditRemoteServerScreen(navController: NavController, serverId: Long = -1L) {
                             .clip(CircleShape)
                             .background(
                                 if (probeState == ProbeState.Available) {
-                                    ServiceRunning
+                                    semanticColors.success
                                 } else {
-                                    ServiceError
+                                    semanticColors.error
                                 },
                             ),
                     )
@@ -257,8 +265,8 @@ fun EditRemoteServerScreen(navController: NavController, serverId: Long = -1L) {
                     ),
                     color =
                     when (probeState) {
-                        ProbeState.Available -> ServiceRunning
-                        ProbeState.Unavailable -> ServiceError
+                        ProbeState.Available -> semanticColors.success
+                        ProbeState.Unavailable -> semanticColors.error
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     style = MaterialTheme.typography.bodySmall,

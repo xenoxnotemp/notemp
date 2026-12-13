@@ -23,8 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.UnfoldMore
@@ -87,9 +87,11 @@ import io.nekohasekai.sfa.compose.model.Group
 import io.nekohasekai.sfa.compose.model.GroupItem
 import io.nekohasekai.sfa.compose.screen.dashboard.groups.GroupsUiState
 import io.nekohasekai.sfa.compose.screen.dashboard.groups.GroupsViewModel
+import io.nekohasekai.sfa.compose.theme.rememberSemanticColors
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.compose.util.UiMotion
+import io.nekohasekai.sfa.compose.util.rememberBounceBlockingNestedScrollConnection
 import io.nekohasekai.sfa.compose.util.rememberSheetDismissFromContentOnlyIfGestureStartedAtTopModifier
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.database.Profile
@@ -149,7 +151,7 @@ fun GroupsCard(
                     }
                     IconButton(onClick = { actualViewModel.toggleSortByPing() }) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Default.Sort,
+                            imageVector = Icons.AutoMirrored.Filled.Sort,
                             contentDescription =
                             if (uiState.sortByPing) {
                                 "Порядок подписки"
@@ -428,25 +430,28 @@ private fun GroupsCardContent(
                     }
 
                     if (isExpanded) {
-                        val itemsToSort =
-                            group.items
-                                .filter {
-                                    (
-                                        query.isBlank() ||
-                                            it.tag.contains(query, ignoreCase = true)
-                                        ) &&
-                                        (protocol.isBlank() || it.displayType == protocol)
-                                }
-                                .toMutableList()
-                        if (uiState.sortByPing) {
-                            itemsToSort.sortWith(
-                                compareBy<io.nekohasekai.sfa.compose.model.GroupItem> {
-                                    it.urlTestDelay == 0
-                                }
-                                    .thenBy { it.urlTestDelay },
-                            )
-                        }
-                        if (itemsToSort.isEmpty()) {
+                        val rowItems =
+                            remember(group.items, query, protocol, uiState.sortByPing, columns) {
+                                val filtered =
+                                    group.items.filter {
+                                        (
+                                            query.isBlank() ||
+                                                it.tag.contains(query, ignoreCase = true)
+                                            ) &&
+                                            (protocol.isBlank() || it.displayType == protocol)
+                                    }
+                                val ordered =
+                                    if (uiState.sortByPing) {
+                                        filtered.sortedWith(
+                                            compareBy<GroupItem> { it.urlTestDelay == 0 }
+                                                .thenBy { it.urlTestDelay },
+                                        )
+                                    } else {
+                                        filtered
+                                    }
+                                ordered.chunked(columns)
+                            }
+                        if (rowItems.isEmpty()) {
                             item(key = "empty:${group.tag}") {
                                 Text(
                                     "Серверы не найдены",
@@ -455,7 +460,6 @@ private fun GroupsCardContent(
                                 )
                             }
                         }
-                        val rowItems = itemsToSort.chunked(columns)
 
                         rowItems.forEachIndexed { rowIndex, row ->
                             item(
@@ -514,26 +518,17 @@ private data class UrlTestPalette(
 
 @Composable
 private fun rememberUrlTestPalette(): UrlTestPalette {
-    val darkTheme = (MaterialTheme.colorScheme.surface.luminance() < 0.5f)
-
+    val semantics = rememberSemanticColors()
+    val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val neutral = MaterialTheme.colorScheme.onSurface.copy(alpha = if (darkTheme) 0.09f else 0.07f)
 
-    return remember(darkTheme, neutral) {
-        if (darkTheme) {
-            UrlTestPalette(
-                good = Color(0xFF7CB89E),
-                medium = Color(0xFFD3A45E),
-                bad = Color(0xFFDB8A62),
-                neutral = neutral,
-            )
-        } else {
-            UrlTestPalette(
-                good = Color(0xFF3D8168),
-                medium = Color(0xFFA8742F),
-                bad = Color(0xFFC25E32),
-                neutral = neutral,
-            )
-        }
+    return remember(semantics, neutral) {
+        UrlTestPalette(
+            good = semantics.success,
+            medium = semantics.warning,
+            bad = semantics.error,
+            neutral = neutral,
+        )
     }
 }
 
@@ -905,41 +900,6 @@ private fun ProxyChip(
                         showProbeDetail = true
                     },
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun rememberBounceBlockingNestedScrollConnection(
-    lazyListState: LazyListState,
-): NestedScrollConnection = remember(lazyListState) {
-    object : NestedScrollConnection {
-        override fun onPostScroll(
-            consumed: Offset,
-            available: Offset,
-            source: NestedScrollSource,
-        ): Offset {
-            // Only block upward scroll (y < 0) at bottom
-            // to prevent sheet expansion.
-            // Allow downward scroll (y > 0) at top
-            // to let sheet collapse.
-            return if (available.y < 0) {
-                available
-            } else {
-                Offset.Zero
-            }
-        }
-
-        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            // Only block upward fling (y < 0)
-            // to prevent sheet expansion.
-            // Allow downward fling (y > 0)
-            // to let sheet collapse.
-            return if (available.y < 0) {
-                available
-            } else {
-                Velocity.Zero
             }
         }
     }

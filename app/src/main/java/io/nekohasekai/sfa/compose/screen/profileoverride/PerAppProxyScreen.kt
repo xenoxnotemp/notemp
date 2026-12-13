@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -39,7 +40,6 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -700,7 +700,10 @@ private fun PerAppProxyMenus(
 
     Box {
         IconButton(onClick = { showMainMenu = true }) {
-            Icon(Icons.Default.MoreVert, contentDescription = null)
+            Icon(
+                Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.content_description_more_options),
+            )
         }
 
         DropdownMenu(
@@ -797,7 +800,7 @@ private fun PerAppProxyMenus(
                 onClick = { showSortMenu = !showSortMenu },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Sort,
+                        imageVector = Icons.AutoMirrored.Filled.Sort,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                     )

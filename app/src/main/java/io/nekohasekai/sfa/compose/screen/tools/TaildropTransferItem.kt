@@ -63,10 +63,11 @@ fun TaildropTransferItem(
             if (onCancel != null) {
                 IconButton(
                     onClick = onCancel,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         Icons.Default.Close,
+                        modifier = Modifier.size(20.dp),
                         contentDescription = stringResource(
                             if (finished) R.string.taildrop_dismiss else android.R.string.cancel,
                         ),

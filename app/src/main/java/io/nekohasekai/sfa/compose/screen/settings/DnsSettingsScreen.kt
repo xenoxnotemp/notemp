@@ -2,6 +2,8 @@ package io.nekohasekai.sfa.compose.screen.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Dns
@@ -9,6 +11,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.nekohasekai.sfa.compose.component.PreferenceSection
@@ -177,7 +180,7 @@ fun DnsSettingsScreen(navController: NavController) {
                         },
                         colors =
                         ListItemDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            containerColor = Color.Transparent,
                         ),
                     )
                 }
@@ -202,6 +205,7 @@ fun DnsSettingsScreen(navController: NavController) {
                         headlineContent = { Text(item.optString("tag")) },
                         supportingContent = { Text(item.optString("address")) },
                         modifier = Modifier.clickable { edit(index) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
                 }
             }
@@ -336,7 +340,10 @@ fun DnsSettingsScreen(navController: NavController) {
             onDismissRequest = { editing = null },
             title = { Text(if (index < 0) "Добавить DNS" else "Изменить DNS") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     OutlinedTextField(
                         draftTag,
                         { draftTag = it.trim() },

@@ -3,6 +3,7 @@ package io.nekohasekai.sfa.compose.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
@@ -48,21 +49,23 @@ data class SemanticColors(
 fun rememberSemanticColors(): SemanticColors {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.surface.luminance() < 0.5f
-    return if (isDark) {
-        SemanticColors(
-            success = Color(0xFF81C784),
-            warning = Color(0xFFFFB74D),
-            info = Color(0xFF64B5F6),
-            error = scheme.error,
-            neutral = scheme.onSurfaceVariant,
-        )
-    } else {
-        SemanticColors(
-            success = Color(0xFF2E7D32),
-            warning = Color(0xFFA86500),
-            info = Color(0xFF1565C0),
-            error = scheme.error,
-            neutral = scheme.onSurfaceVariant,
-        )
+    return remember(isDark, scheme.error, scheme.onSurfaceVariant) {
+        if (isDark) {
+            SemanticColors(
+                success = Color(0xFF81C784),
+                warning = Color(0xFFFFB74D),
+                info = Color(0xFF64B5F6),
+                error = scheme.error,
+                neutral = scheme.onSurfaceVariant,
+            )
+        } else {
+            SemanticColors(
+                success = Color(0xFF2E7D32),
+                warning = Color(0xFFA86500),
+                info = Color(0xFF1565C0),
+                error = scheme.error,
+                neutral = scheme.onSurfaceVariant,
+            )
+        }
     }
 }

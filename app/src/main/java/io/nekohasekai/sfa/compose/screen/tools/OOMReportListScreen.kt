@@ -104,12 +104,18 @@ fun OOMReportListScreen(
             title = { Text(stringResource(R.string.oom_report)) },
             navigationIcon = {
                 IconButton(onClick = { navController.navigateUp() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.content_description_back),
+                    )
                 }
             },
             actions = {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = null)
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.content_description_more_options),
+                    )
                 }
                 DropdownMenu(
                     expanded = menuExpanded,

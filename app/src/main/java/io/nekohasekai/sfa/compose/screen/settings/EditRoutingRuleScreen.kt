@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -329,6 +331,7 @@ fun EditRoutingRuleScreen(navController: NavController, ruleIndex: Int) {
         modifier =
         Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(
                 top = scaffoldPadding.calculateTopPadding() + 8.dp,
@@ -359,7 +362,7 @@ fun EditRoutingRuleScreen(navController: NavController, ruleIndex: Int) {
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = outboundMenuOpen)
                 },
-                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
             )
             ExposedDropdownMenu(
                 expanded = outboundMenuOpen,
@@ -533,7 +536,7 @@ fun EditRoutingRuleScreen(navController: NavController, ruleIndex: Int) {
                     trailingIcon = {
                         ExposedDropdownMenuDefaults.TrailingIcon(expanded = networkMenuOpen)
                     },
-                    modifier = Modifier.menuAnchor().fillMaxWidth(),
+                    modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
                 )
                 ExposedDropdownMenu(
                     expanded = networkMenuOpen,

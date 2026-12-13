@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
@@ -36,6 +37,7 @@ internal fun ClientSettingsPage(
     val padding = LocalScaffoldPadding.current
     Column(
         Modifier.fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(
                 top = padding.calculateTopPadding() + 8.dp,
@@ -72,7 +74,7 @@ internal fun SettingToggle(
         trailingContent = { Switch(value, onChange) },
         modifier = Modifier.clickable { onChange(!value) },
         colors =
-        ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }
 
@@ -90,7 +92,7 @@ internal fun SettingChoice(
         trailingContent = { Icon(Icons.Default.ExpandMore, null) },
         modifier = Modifier.clickable { open = true },
         colors =
-        ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ListItemDefaults.colors(containerColor = Color.Transparent),
     )
     if (open) {
         AlertDialog(
@@ -144,7 +146,7 @@ internal fun SettingNumber(
             open = true
         },
         colors =
-        ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ListItemDefaults.colors(containerColor = Color.Transparent),
     )
     if (open) {
         AlertDialog(

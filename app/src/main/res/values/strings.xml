@@ -445,6 +445,8 @@
     <string name="content_description_collapse_search">Collapse search</string>
     <string name="content_description_search_logs">Search logs</string>
     <string name="content_description_more_options">More options</string>
+    <string name="content_description_show_secret">Show secret</string>
+    <string name="content_description_hide_secret">Hide secret</string>
 
     <!-- Tools -->
     <string name="title_tools">Tools</string>

@@ -47,12 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.nekohasekai.sfa.R
@@ -64,6 +60,7 @@ import io.nekohasekai.sfa.compose.model.ConnectionStateFilter
 import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
+import io.nekohasekai.sfa.compose.util.rememberBounceBlockingNestedScrollConnection
 import io.nekohasekai.sfa.compose.util.rememberSheetDismissFromContentOnlyIfGestureStartedAtTopModifier
 import io.nekohasekai.sfa.constant.Status
 
@@ -179,7 +176,10 @@ fun ConnectionsPage(
 
             Box {
                 IconButton(onClick = { showSortMenu = true }) {
-                    Icon(Icons.Default.SwapVert, contentDescription = null)
+                    Icon(
+                        Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.per_app_proxy_sort_mode),
+                    )
                 }
 
                 DropdownMenu(
@@ -227,7 +227,10 @@ fun ConnectionsPage(
 
             Box {
                 IconButton(onClick = { showConnectionsMenu = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = null)
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.content_description_more_options),
+                    )
                 }
 
                 DropdownMenu(
@@ -445,7 +448,10 @@ fun ConnectionsScreen(
                         trailingIcon = {
                             if (uiState.searchText.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.setSearchText("") }) {
-                                    Icon(Icons.Default.Clear, contentDescription = null)
+                                    Icon(
+                                        Icons.Default.Clear,
+                                        contentDescription = stringResource(R.string.content_description_clear_search),
+                                    )
                                 }
                             }
                         },
@@ -540,7 +546,10 @@ fun ConnectionsScreen(
                     trailingIcon = {
                         if (uiState.searchText.isNotEmpty()) {
                             IconButton(onClick = { viewModel.setSearchText("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = null)
+                                Icon(
+                                    Icons.Default.Clear,
+                                    contentDescription = stringResource(R.string.content_description_clear_search),
+                                )
                             }
                         }
                     },
@@ -616,14 +625,5 @@ fun ConnectionsScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun rememberBounceBlockingNestedScrollConnection(lazyListState: LazyListState): NestedScrollConnection = remember(lazyListState) {
-    object : NestedScrollConnection {
-        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = if (available.y < 0) available else Offset.Zero
-
-        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = if (available.y < 0) available else Velocity.Zero
     }
 }
