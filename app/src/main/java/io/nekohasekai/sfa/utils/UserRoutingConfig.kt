@@ -5,6 +5,8 @@ import io.nekohasekai.sfa.models.GeoFileSources
 import io.nekohasekai.sfa.models.RoutingRule
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.Inet6Address
+import java.net.InetAddress
 
 object UserRoutingConfig {
 
@@ -296,7 +298,6 @@ object UserRoutingConfig {
         val route = root.optJSONObject("route") ?: JSONObject().also { root.put("route", it) }
         val existing = route.optJSONArray("rules") ?: JSONArray()
         val merged = JSONArray()
-        var needBlock = false
         val dnsRulesExtra = JSONArray()
         val usedRuleSetTags = linkedSetOf<String>()
         for (i in 0 until rulesUser.length()) {
@@ -304,7 +305,8 @@ object UserRoutingConfig {
             if (!item.optBoolean("enabled", true)) continue
             val rule = buildSingBoxRule(item) ?: continue
             if (item.optString("outbound", "proxy") == "proxy") {
-                rule.put("outbound", findProxyOutboundTag(root))
+                val proxyTag = findProxyOutboundTag(root) ?: continue
+                rule.put("outbound", proxyTag)
             }
             if (rule.optString("outbound") == "block") {
                 rule.remove("outbound")
@@ -316,7 +318,8 @@ object UserRoutingConfig {
                 target !in setOf("direct", "proxy") &&
                 !outboundTagExists(root, target)
             ) {
-                rule.put("outbound", findProxyOutboundTag(root))
+                val proxyTag = findProxyOutboundTag(root) ?: continue
+                rule.put("outbound", proxyTag)
             }
             merged.put(rule)
             val rs = rule.optJSONArray("rule_set")
@@ -346,14 +349,15 @@ object UserRoutingConfig {
             if (essential(rule)) combined.put(rule)
         }
         for (i in 0 until merged.length()) combined.put(merged.get(i))
-        if (whitelistActive && finalOutbound == "profile") combined.put(JSONObject().put("outbound", findProxyOutboundTag(root)))
+        if (whitelistActive && finalOutbound == "profile") {
+            findProxyOutboundTag(root)?.let { combined.put(JSONObject().put("outbound", it)) }
+        }
         for (i in 0 until existing.length()) {
             val rule = existing.optJSONObject(i) ?: continue
             if (!essential(rule)) combined.put(rule)
         }
         route.put("rules", combined)
         ensureRuleSetEntries(route, usedRuleSetTags)
-        if (needBlock) ensureBlockOutbound(root)
         if (dnsRulesExtra.length() > 0) mergeDnsRules(root, dnsRulesExtra)
     }
 
@@ -567,26 +571,48 @@ object UserRoutingConfig {
                 }
                     .getOrDefault(RoutingRule.Type.DOMAIN)
             ) {
-                RoutingRule.Type.DOMAIN -> rule.put("domain", JSONArray().put(value))
-                RoutingRule.Type.DOMAIN_SUFFIX -> rule.put("domain_suffix", JSONArray().put(value))
-                RoutingRule.Type.DOMAIN_KEYWORD ->
+                RoutingRule.Type.DOMAIN -> {
+                    rule.put("domain", JSONArray().put(value))
+                    hasMatch = true
+                }
+                RoutingRule.Type.DOMAIN_SUFFIX -> {
+                    rule.put("domain_suffix", JSONArray().put(value))
+                    hasMatch = true
+                }
+                RoutingRule.Type.DOMAIN_KEYWORD -> {
                     rule.put("domain_keyword", JSONArray().put(value))
-                RoutingRule.Type.GEOSITE ->
+                    hasMatch = true
+                }
+                RoutingRule.Type.GEOSITE -> {
                     addRuleSet(geoToRuleSet(value) ?: ("geosite-" + value.removePrefix("geosite-")))
+                    hasMatch = true
+                }
                 RoutingRule.Type.IP_CIDR -> {
                     val asRuleSet = geoToRuleSet(value)
                     if (asRuleSet != null) {
                         addRuleSet(asRuleSet)
-                    } else if (value.contains('/')) {
-                        rule.put("ip_cidr", JSONArray().put(value))
+                        hasMatch = true
+                    } else {
+                        val normalized = normalizeIpCidr(value)
+                        if (normalized != null) {
+                            rule.put("ip_cidr", JSONArray().put(normalized))
+                            hasMatch = true
+                        }
                     }
                 }
-                RoutingRule.Type.GEOIP ->
+                RoutingRule.Type.GEOIP -> {
                     addRuleSet(geoToRuleSet(value) ?: ("geoip-" + value.removePrefix("geoip-")))
-                RoutingRule.Type.PACKAGE_NAME -> rule.put("package_name", JSONArray().put(value))
-                RoutingRule.Type.PROTOCOL -> rule.put("protocol", JSONArray().put(value))
+                    hasMatch = true
+                }
+                RoutingRule.Type.PACKAGE_NAME -> {
+                    rule.put("package_name", JSONArray().put(value))
+                    hasMatch = true
+                }
+                RoutingRule.Type.PROTOCOL -> {
+                    rule.put("protocol", JSONArray().put(value))
+                    hasMatch = true
+                }
             }
-            hasMatch = true
         }
         if (ruleSetTags.isNotEmpty()) {
             val arr = JSONArray()
@@ -661,12 +687,19 @@ object UserRoutingConfig {
         outbounds.put(JSONObject().put("type", "direct").put("tag", "direct"))
     }
 
-    private fun ensureBlockOutbound(root: JSONObject) {
-        val outbounds =
-            root.optJSONArray("outbounds") ?: JSONArray().also { root.put("outbounds", it) }
-        for (i in 0 until outbounds.length()) {
-            if (outbounds.optJSONObject(i)?.optString("tag") == "block") return
-        }
-        outbounds.put(JSONObject().put("type", "block").put("tag", "block"))
+    private fun normalizeIpCidr(raw: String): String? {
+        val slash = raw.indexOf('/')
+        val addrPart = (if (slash >= 0) raw.substring(0, slash) else raw).trim().removeSurrounding("[", "]")
+        val isV4 = IPV4_REGEX.matches(addrPart)
+        val isV6 = !isV4 && addrPart.contains(':') && addrPart.all { it in "0123456789abcdefABCDEF:." } &&
+            runCatching { InetAddress.getByName(addrPart) is Inet6Address }.getOrDefault(false)
+        if (!isV4 && !isV6) return null
+        if (slash < 0) return "$addrPart/${if (isV4) 32 else 128}"
+        val prefix = raw.substring(slash + 1).trim().toIntOrNull() ?: return null
+        val maxPrefix = if (isV4) 32 else 128
+        return if (prefix in 0..maxPrefix) "$addrPart/$prefix" else null
     }
+
+    private val IPV4_REGEX =
+        Regex("^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$")
 }

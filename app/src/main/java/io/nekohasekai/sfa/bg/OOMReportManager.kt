@@ -42,7 +42,7 @@ object OOMReportManager {
     private const val READ_MARKER_FILE_NAME = ".read"
     private const val OOM_REPORTS_DIR_NAME = "oom_reports"
 
-    private val timestampFormat = SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US).apply {
+    private fun newTimestampFormat(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 
@@ -149,15 +149,19 @@ object OOMReportManager {
         zipFile.delete()
         val strippedDir = File(cacheDir, report.id)
         strippedDir.deleteRecursively()
-        report.directory.copyRecursively(strippedDir, overwrite = true)
-        File(strippedDir, READ_MARKER_FILE_NAME).delete()
-        if (!includeConfig) {
-            File(strippedDir, CONFIG_FILE_NAME).delete()
+        try {
+            report.directory.copyRecursively(strippedDir, overwrite = true)
+            File(strippedDir, READ_MARKER_FILE_NAME).delete()
+            if (!includeConfig) {
+                File(strippedDir, CONFIG_FILE_NAME).delete()
+            }
+            if (!includeLog) {
+                File(strippedDir, GO_LOG_FILE_NAME).delete()
+            }
+            Libbox.createZipArchive(strippedDir.path, zipFile.path, useAgeEncryption)
+        } finally {
+            strippedDir.deleteRecursively()
         }
-        if (!includeLog) {
-            File(strippedDir, GO_LOG_FILE_NAME).delete()
-        }
-        Libbox.createZipArchive(strippedDir.path, zipFile.path, useAgeEncryption)
         zipFile
     }
 
@@ -169,7 +173,7 @@ object OOMReportManager {
             name
         }
         return try {
-            timestampFormat.parse(baseName)
+            newTimestampFormat().parse(baseName)
         } catch (_: ParseException) {
             null
         }

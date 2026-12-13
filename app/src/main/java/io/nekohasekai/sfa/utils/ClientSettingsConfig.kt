@@ -169,10 +169,16 @@ object ClientSettingsConfig {
                 (0 until servers.length())
                     .mapNotNull { servers.optJSONObject(it) }
                     .firstOrNull { it.optString("tag") == tag } ?: continue
-            val address = definition.optString("address")
-            if (address == "local") continue
+            val address = definition.optString("address").trim()
+            if (address.isEmpty() || address == "local" || address.startsWith("rcode://", ignoreCase = true)) continue
             runCatching {
-                val uri = URI(if (address.contains("://")) address else "udp://$address")
+                val uriString =
+                    when {
+                        address.contains("://") -> address
+                        address.count { it == ':' } >= 2 && !address.startsWith("[") -> "udp://[$address]"
+                        else -> "udp://$address"
+                    }
+                val uri = URI(uriString)
                 val host = uri.host ?: error("Некорректный адрес DNS")
                 target.put("server", host.removePrefix("[").removeSuffix("]"))
                 if (uri.port > 0) target.put("server_port", uri.port)

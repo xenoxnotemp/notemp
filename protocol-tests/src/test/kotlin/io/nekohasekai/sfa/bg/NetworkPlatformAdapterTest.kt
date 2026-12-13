@@ -110,4 +110,23 @@ class NetworkPlatformAdapterTest {
         }
     }
 
+    @Test fun staleMonitorStopDoesNotTearDownActiveGeneration() = runBlocking {
+        val manager = Application.connectivity
+        val firstStart = async(Dispatchers.IO) { DefaultNetworkMonitor.start() }
+        try {
+            withTimeout(2000) { while (manager.callbacks.isEmpty()) delay(5) }
+            delay(30)
+            val secondStart = async(Dispatchers.IO) { DefaultNetworkMonitor.start() }
+            delay(30)
+            firstStart.cancelAndJoin()
+            assertFalse(manager.callbacks.isEmpty())
+            manager.callbacks.single().onAvailable(Network(41))
+            withTimeout(2000) { secondStart.await() }
+            assertEquals(Network(41), DefaultNetworkMonitor.defaultNetwork)
+        } finally {
+            firstStart.cancel()
+            DefaultNetworkMonitor.stop()
+        }
+    }
+
 }

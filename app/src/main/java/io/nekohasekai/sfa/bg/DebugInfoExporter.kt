@@ -27,8 +27,8 @@ object DebugInfoExporter {
             Log.e(TAG, "export failed: output path must end with .zip")
             throw IllegalArgumentException("output path must end with .zip")
         }
-        val parent = outFile.parentFile!!
-        if (!parent.exists()) {
+        val parent = outFile.parentFile
+        if (parent != null && !parent.exists()) {
             Log.i(TAG, "creating output directory: ${parent.path}")
             if (!parent.mkdirs()) {
                 Log.e(TAG, "export failed: failed to create output directory: ${parent.path}")
@@ -246,29 +246,33 @@ object DebugInfoExporter {
         entryName: String,
         warnings: MutableList<String>,
         command: List<String>,
-    ): CommandResult? = try {
-        val process = ProcessBuilder(command).redirectErrorStream(true).start()
-        zip.putNextEntry(ZipEntry(entryName))
-        var bytes = 0L
-        process.inputStream.use { input ->
-            val buffer = ByteArray(BUFFER_SIZE)
-            while (true) {
-                val read = input.read(buffer)
-                if (read <= 0) break
-                zip.write(buffer, 0, read)
-                bytes += read
+    ): CommandResult? {
+        var process: Process? = null
+        return try {
+            process = ProcessBuilder(command).redirectErrorStream(true).start()
+            zip.putNextEntry(ZipEntry(entryName))
+            var bytes = 0L
+            process.inputStream.use { input ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    zip.write(buffer, 0, read)
+                    bytes += read
+                }
             }
+            zip.closeEntry()
+            val code = process.waitFor()
+            if (code != 0) {
+                warnings.add("command failed (${command.joinToString(" ")}): exit=$code")
+            }
+            CommandResult(code, bytes)
+        } catch (e: Throwable) {
+            warnings.add("command failed (${command.joinToString(" ")}): ${e.message}")
+            runCatching { zip.closeEntry() }
+            runCatching { process?.destroy() }
+            null
         }
-        zip.closeEntry()
-        val code = process.waitFor()
-        if (code != 0) {
-            warnings.add("command failed (${command.joinToString(" ")}): exit=$code")
-        }
-        CommandResult(code, bytes)
-    } catch (e: Throwable) {
-        warnings.add("command failed (${command.joinToString(" ")}): ${e.message}")
-        runCatching { zip.closeEntry() }
-        null
     }
 
     private fun buildError(stage: String, detail: String, throwable: Throwable?, warnings: List<String>, outputPath: String?): String {

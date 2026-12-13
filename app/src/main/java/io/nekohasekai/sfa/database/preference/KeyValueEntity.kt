@@ -57,24 +57,26 @@ class KeyValueEntity() : Parcelable {
     var value: ByteArray = ByteArray(0)
 
     val boolean: Boolean?
-        get() = if (valueType == TYPE_BOOLEAN) ByteBuffer.wrap(value).get() != 0.toByte() else null
+        get() = if (valueType == TYPE_BOOLEAN && value.isNotEmpty()) ByteBuffer.wrap(value).get() != 0.toByte() else null
     val float: Float?
-        get() = if (valueType == TYPE_FLOAT) ByteBuffer.wrap(value).float else null
+        get() = if (valueType == TYPE_FLOAT && value.size >= Float.SIZE_BYTES) ByteBuffer.wrap(value).float else null
 
     val long: Long
-        get() = ByteBuffer.wrap(value).long
+        get() = if (valueType == TYPE_LONG && value.size >= Long.SIZE_BYTES) ByteBuffer.wrap(value).long else 0L
 
     val string: String?
-        get() = if (valueType == TYPE_STRING) String(value) else null
+        get() = if (valueType == TYPE_STRING) String(value, Charsets.UTF_8) else null
     val stringSet: Set<String>?
         get() =
             if (valueType == TYPE_STRING_SET) {
                 val buffer = ByteBuffer.wrap(value)
                 val result = HashSet<String>()
-                while (buffer.hasRemaining()) {
-                    val chArr = ByteArray(buffer.int)
+                while (buffer.remaining() >= Int.SIZE_BYTES) {
+                    val len = buffer.int
+                    if (len < 0 || len > buffer.remaining()) break
+                    val chArr = ByteArray(len)
                     buffer.get(chArr)
-                    result.add(String(chArr))
+                    result.add(String(chArr, Charsets.UTF_8))
                 }
                 result
             } else {
@@ -116,9 +118,10 @@ class KeyValueEntity() : Parcelable {
         val stream = ByteArrayOutputStream()
         val intBuffer = ByteBuffer.allocate(4)
         for (v in value) {
+            val bytes = v.toByteArray(Charsets.UTF_8)
             intBuffer.rewind()
-            stream.write(intBuffer.putInt(v.length).array())
-            stream.write(v.toByteArray())
+            stream.write(intBuffer.putInt(bytes.size).array())
+            stream.write(bytes)
         }
         this.value = stream.toByteArray()
         return this
@@ -135,9 +138,9 @@ class KeyValueEntity() : Parcelable {
     }?.toString() ?: "null"
 
     constructor(parcel: Parcel) : this() {
-        key = parcel.readString()!!
+        key = parcel.readString().orEmpty()
         valueType = parcel.readInt()
-        value = parcel.createByteArray()!!
+        value = parcel.createByteArray() ?: ByteArray(0)
     }
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {

@@ -2,6 +2,8 @@ package io.nekohasekai.sfa.utils
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
+import java.io.IOException
 import io.nekohasekai.sfa.database.Settings
 import io.nekohasekai.sfa.database.preference.KeyValueEntity
 import kotlinx.coroutines.Dispatchers
@@ -40,12 +42,14 @@ object BackupManager {
                 put("settings", jsonArray)
             }
 
-            context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                outputStream.write(resultJson.toString(2).toByteArray())
+            val outputStream = context.contentResolver.openOutputStream(uri)
+                ?: return@withContext Result.failure(IOException("Failed to open output stream"))
+            outputStream.use {
+                it.write(resultJson.toString(2).toByteArray())
             }
             Result.success(Unit)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w("BackupManager", "exportSettings failed", e)
             Result.failure(e)
         }
     }
@@ -80,6 +84,7 @@ object BackupManager {
                         }
                         entity.put(set)
                     }
+                    else -> return@withContext Result.failure(IllegalArgumentException("Unsupported valueType=$valueType for key=$key"))
                 }
                 entities.add(entity)
             }
@@ -89,7 +94,7 @@ object BackupManager {
 
             Result.success(Unit)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w("BackupManager", "importSettings failed", e)
             Result.failure(e)
         }
     }

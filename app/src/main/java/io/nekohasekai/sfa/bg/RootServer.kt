@@ -24,6 +24,7 @@ import java.io.File
 import java.io.IOException
 import java.lang.reflect.Proxy
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 class RootServer : RootService() {
@@ -38,6 +39,7 @@ class RootServer : RootService() {
 
     private var tetheringCallback: Any? = null
     private var tetheringManager: Any? = null
+    private var tetheringExecutor: ExecutorService? = null
 
     private val bridgeSessions = mutableSetOf<BridgeSessionBinder>()
 
@@ -58,14 +60,14 @@ class RootServer : RootService() {
 
         override fun exportDebugInfo(outputPath: String?): String = DebugInfoExporter.export(
             this@RootServer,
-            outputPath!!,
+            outputPath ?: throw IOException("output path is null"),
             BuildConfig.APPLICATION_ID,
         )
 
         override fun registerNeighborTableCallback(callback: INeighborTableCallback?) {
             if (callback == null) return
-            neighborCallbacks.register(callback)
             synchronized(neighborCallbacks) {
+                neighborCallbacks.register(callback)
                 if (neighborSubscription == null) {
                     try {
                         neighborSubscription =
@@ -91,8 +93,8 @@ class RootServer : RootService() {
 
         override fun unregisterNeighborTableCallback(callback: INeighborTableCallback?) {
             if (callback == null) return
-            neighborCallbacks.unregister(callback)
             synchronized(neighborCallbacks) {
+                neighborCallbacks.unregister(callback)
                 if (neighborCallbacks.registeredCallbackCount == 0) {
                     neighborSubscription?.close()
                     neighborSubscription = null
@@ -109,7 +111,7 @@ class RootServer : RootService() {
             rows: Int,
             cols: Int,
         ): IRootShellSession {
-            val resolved = UserResolver.resolve(packageManager, user!!)
+            val resolved = UserResolver.resolve(packageManager, user ?: throw IOException("user is null"))
             val shell: String
             val shellEnv: Array<String>
             val cwd: String
@@ -365,9 +367,14 @@ class RootServer : RootService() {
                 }
             }
             tetheringCallback = proxy
-            registerMethod.invoke(manager, Executors.newSingleThreadExecutor(), proxy)
+            tetheringExecutor?.shutdownNow()
+            val executor = Executors.newSingleThreadExecutor()
+            tetheringExecutor = executor
+            registerMethod.invoke(manager, executor, proxy)
             Log.d("RootServer", "TetheringManager monitor started")
         } catch (e: Exception) {
+            tetheringExecutor?.shutdownNow()
+            tetheringExecutor = null
             Log.e("RootServer", "startTetheringMonitor failed", e)
         }
     }
@@ -385,10 +392,13 @@ class RootServer : RootService() {
             unregisterMethod.invoke(manager, callback)
         } catch (e: Exception) {
             Log.e("RootServer", "stopTetheringMonitor failed", e)
+        } finally {
+            tetheringExecutor?.shutdownNow()
+            tetheringExecutor = null
+            tetheringCallback = null
+            tetheringManager = null
+            hostnameByMAC.clear()
         }
-        tetheringCallback = null
-        tetheringManager = null
-        hostnameByMAC.clear()
     }
 
     private fun handleClientsChanged(clients: Collection<*>) {

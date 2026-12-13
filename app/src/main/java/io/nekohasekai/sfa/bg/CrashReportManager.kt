@@ -47,7 +47,7 @@ object CrashReportManager {
     private const val PENDING_JVM_CRASH_FILE_NAME = "CrashReport-JVM.log"
     private const val PENDING_JVM_METADATA_FILE_NAME = "CrashReport-JVM-metadata.json"
 
-    private val timestampFormat = SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US).apply {
+    private fun newTimestampFormat(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 
@@ -207,7 +207,8 @@ object CrashReportManager {
         zipFile.delete()
         val strippedDir = File(cacheDir, report.id)
         strippedDir.deleteRecursively()
-        report.directory.copyRecursively(strippedDir, overwrite = true)
+        try {
+            report.directory.copyRecursively(strippedDir, overwrite = true)
         File(strippedDir, READ_MARKER_FILE_NAME).delete()
         if (!includeConfig) {
             File(strippedDir, CONFIG_FILE_NAME).delete()
@@ -217,12 +218,15 @@ object CrashReportManager {
             File(strippedDir, JVM_LOG_FILE_NAME).delete()
         }
         Libbox.createZipArchive(strippedDir.path, zipFile.path, useAgeEncryption)
+        } finally {
+            strippedDir.deleteRecursively()
+        }
         zipFile
     }
 
     private fun nextAvailableReportDir(date: Date): File {
         val crashReportsDir = File(workingDir, CRASH_REPORTS_DIR_NAME)
-        val baseName = timestampFormat.format(date)
+        val baseName = newTimestampFormat().format(date)
         var index = 0
         while (true) {
             val suffix = if (index == 0) "" else "-$index"
@@ -240,7 +244,7 @@ object CrashReportManager {
             name
         }
         return try {
-            timestampFormat.parse(baseName)
+            newTimestampFormat().parse(baseName)
         } catch (_: ParseException) {
             null
         }

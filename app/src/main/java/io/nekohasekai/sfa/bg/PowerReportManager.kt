@@ -47,7 +47,7 @@ object PowerReportManager {
     private const val POWER_REPORTS_DIR_NAME = "power_reports"
     private const val CONTENT_TAIL_LIMIT = 512L * 1024L
 
-    private val timestampFormat = SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US).apply {
+    private fun newTimestampFormat(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 
@@ -163,15 +163,19 @@ object PowerReportManager {
         zipFile.delete()
         val strippedDir = File(cacheDir, report.id)
         strippedDir.deleteRecursively()
-        report.directory.copyRecursively(strippedDir, overwrite = true)
-        File(strippedDir, READ_MARKER_FILE_NAME).delete()
-        if (!includeConfig) {
-            File(strippedDir, CONFIG_FILE_NAME).delete()
+        try {
+            report.directory.copyRecursively(strippedDir, overwrite = true)
+            File(strippedDir, READ_MARKER_FILE_NAME).delete()
+            if (!includeConfig) {
+                File(strippedDir, CONFIG_FILE_NAME).delete()
+            }
+            if (!includeLog) {
+                File(strippedDir, GO_LOG_FILE_NAME).delete()
+            }
+            Libbox.createZipArchive(strippedDir.path, zipFile.path, useAgeEncryption)
+        } finally {
+            strippedDir.deleteRecursively()
         }
-        if (!includeLog) {
-            File(strippedDir, GO_LOG_FILE_NAME).delete()
-        }
-        Libbox.createZipArchive(strippedDir.path, zipFile.path, useAgeEncryption)
         zipFile
     }
 
@@ -183,7 +187,7 @@ object PowerReportManager {
             name
         }
         return try {
-            timestampFormat.parse(baseName)
+            newTimestampFormat().parse(baseName)
         } catch (_: ParseException) {
             null
         }

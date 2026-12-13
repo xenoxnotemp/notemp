@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -46,10 +47,13 @@ object RootClient {
     suspend fun checkRootAvailable(): Boolean {
         Shell.getCachedShell()?.close()
         return suspendCancellableCoroutine { continuation ->
+            val settled = AtomicBoolean(false)
             Shell.getShell { shell ->
                 val available = shell.isRoot
                 _rootAvailable.value = available
-                continuation.resume(available)
+                if (settled.compareAndSet(false, true) && continuation.isActive) {
+                    continuation.resume(available)
+                }
             }
         }
     }
@@ -63,13 +67,18 @@ object RootClient {
 
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { continuation ->
+                val settled = AtomicBoolean(false)
                 val conn = object : ServiceConnection {
                     override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
                         val svc = IRootService.Stub.asInterface(binder)
-                        service = svc
-                        connection = this
-                        _serviceConnected.value = true
-                        continuation.resume(svc)
+                        if (settled.compareAndSet(false, true) && continuation.isActive) {
+                            service = svc
+                            connection = this
+                            _serviceConnected.value = true
+                            continuation.resume(svc)
+                        } else {
+                            runCatching { RootService.unbind(this) }
+                        }
                     }
 
                     override fun onServiceDisconnected(name: ComponentName?) {
@@ -95,18 +104,30 @@ object RootClient {
                             if (shell.isRoot) {
                                 shell.execTask(task)
                             } else {
-                                continuation.resumeWithException(
-                                    IOException("permission denied"),
-                                )
+                                if (settled.compareAndSet(false, true) && continuation.isActive) {
+                                    continuation.resumeWithException(
+                                        IOException("permission denied"),
+                                    )
+                                }
                             }
                         } catch (e: Exception) {
-                            continuation.resumeWithException(e)
+                            if (settled.compareAndSet(false, true) && continuation.isActive) {
+                                continuation.resumeWithException(e)
+                            }
                         }
                     }
                 }
 
                 continuation.invokeOnCancellation {
-                    RootService.unbind(conn)
+                    val cancelledBeforeConnect = settled.compareAndSet(false, true)
+                    ContextCompat.getMainExecutor(Application.application).execute {
+                        if (cancelledBeforeConnect || connection === conn) {
+                            service = null
+                            connection = null
+                            _serviceConnected.value = false
+                        }
+                        runCatching { RootService.unbind(conn) }
+                    }
                 }
             }
         }

@@ -519,7 +519,9 @@ class BoxService(private val service: Service, private val platformInterface: Pl
 
     private suspend fun closeRuntimeResources() {
         closeTun()
-        runCatching { DefaultNetworkMonitor.stop() }.onFailure { Log.w(TAG, "Network monitor stop failed") }
+        withContext(kotlinx.coroutines.NonCancellable) {
+            runCatching { DefaultNetworkMonitor.stop() }.onFailure { Log.w(TAG, "Network monitor stop failed", it) }
+        }
         closeCommandServer()
     }
 
@@ -560,9 +562,11 @@ class BoxService(private val service: Service, private val platformInterface: Pl
     }
 
     private suspend fun stopAndAlert(type: Alert, message: String? = null) {
+        if (withContext(Dispatchers.Main) { status.value == Status.Stopping }) return
         Settings.startedByUser = false
         closeRuntimeResources()
         withContext(Dispatchers.Main) {
+            if (status.value == Status.Stopping) return@withContext
             if (receiverRegistered) {
                 service.unregisterReceiver(receiver)
                 receiverRegistered = false
@@ -671,7 +675,7 @@ class BoxService(private val service: Service, private val platformInterface: Pl
             builder.setContentIntent(
                 PendingIntent.getActivity(
                     service,
-                    0,
+                    notification.typeID,
                     Intent(
                         service,
                         MainActivity::class.java,
@@ -679,7 +683,7 @@ class BoxService(private val service: Service, private val platformInterface: Pl
                         setAction(Action.OPEN_URL).setData(Uri.parse(notification.openURL))
                         setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
                     },
-                    ServiceNotification.flags,
+                    ServiceNotification.flags or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
         }
@@ -712,7 +716,9 @@ class BoxService(private val service: Service, private val platformInterface: Pl
     }
 
     override fun writeDebugMessage(message: String?) {
-        Log.d("sing-box", message!!)
+        if (!message.isNullOrEmpty()) {
+            Log.d("sing-box", message)
+        }
     }
 
     override fun connectSSHAgent(): Int = -1
