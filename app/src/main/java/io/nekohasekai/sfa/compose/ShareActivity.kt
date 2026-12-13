@@ -61,6 +61,7 @@ import io.nekohasekai.sfa.compose.screen.tools.TailscaleEndpointData
 import io.nekohasekai.sfa.compose.screen.tools.TailscalePeerData
 import io.nekohasekai.sfa.compose.screen.tools.TailscaleStatusViewModel
 import io.nekohasekai.sfa.compose.theme.Theme
+import io.nekohasekai.sfa.compose.theme.rememberSemanticColors
 import io.nekohasekai.sfa.constant.Alert
 import io.nekohasekai.sfa.constant.Status
 import io.nekohasekai.sfa.utils.RemoteControlManager
@@ -349,11 +350,12 @@ class ShareActivity :
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val semantics = rememberSemanticColors()
                     Box(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(if (peer.online) Color(0xFF4CAF50) else Color.Gray),
+                            .background(if (peer.online) semantics.success else semantics.neutral),
                     )
                     Text(
                         peer.displayName,

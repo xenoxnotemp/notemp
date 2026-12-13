@@ -117,7 +117,7 @@ class EditProfileContentViewModel(private val profileId: Long, initialIsReadOnly
 
     private suspend fun checkConfigurationInBackground(content: String) {
         if (content.isBlank()) {
-            // Don't check empty content
+            _uiState.update { it.copy(configurationError = null, isCheckingConfig = false) }
             return
         }
 

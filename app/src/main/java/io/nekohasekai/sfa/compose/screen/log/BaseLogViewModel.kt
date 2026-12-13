@@ -148,6 +148,12 @@ abstract class BaseLogViewModel :
                 _uiState.value.selectedLogIndices
             }
 
-        _uiState.update { it.copy(logs = logsToDisplay, selectedLogIndices = selectionCleared) }
+        _uiState.update {
+            it.copy(
+                logs = logsToDisplay,
+                selectedLogIndices = selectionCleared,
+                hasUnfilteredLogs = allLogs.isNotEmpty(),
+            )
+        }
     }
 }

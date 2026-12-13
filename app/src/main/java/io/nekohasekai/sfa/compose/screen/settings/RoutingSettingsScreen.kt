@@ -62,6 +62,7 @@ import io.nekohasekai.sfa.compose.component.PreferenceSection
 import io.nekohasekai.sfa.compose.component.RoutingSectionLink
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.database.Settings
 import io.nekohasekai.sfa.models.DnsConfig
 import io.nekohasekai.sfa.models.DnsServer
@@ -921,7 +922,11 @@ fun RoutingSettingsScreen(navController: NavController, section: String = "overv
                 ) {
                     Text(if (geoAdvanced) "Скрыть свои источники" else "Указать свои источники")
                 }
-                androidx.compose.animation.AnimatedVisibility(geoAdvanced) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = geoAdvanced,
+                    enter = UiMotion.expandEnter,
+                    exit = UiMotion.shrinkExit,
+                ) {
                     Column {
                         OutlinedTextField(
                             value = geoGeositeUrl,

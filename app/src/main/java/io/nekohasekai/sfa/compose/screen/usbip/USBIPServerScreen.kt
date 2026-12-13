@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.sfa.R
+import io.nekohasekai.sfa.compose.theme.rememberSemanticColors
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.usbip.ProvidedDevice
@@ -306,11 +307,14 @@ private fun stateInfo(row: UsbDeviceRow): Pair<String, Tone> {
 }
 
 @Composable
-private fun toneColor(tone: Tone): Color = when (tone) {
-    Tone.GOOD -> Color(0xFF4CAF50)
-    Tone.MEDIUM -> MaterialTheme.colorScheme.primary
-    Tone.BAD -> MaterialTheme.colorScheme.error
-    Tone.NEUTRAL -> Color.Gray
+private fun toneColor(tone: Tone): Color {
+    val semantics = rememberSemanticColors()
+    return when (tone) {
+        Tone.GOOD -> semantics.success
+        Tone.MEDIUM -> MaterialTheme.colorScheme.primary
+        Tone.BAD -> semantics.error
+        Tone.NEUTRAL -> semantics.neutral
+    }
 }
 
 private fun mergeRows(server: UsbipServerData, provided: List<ProvidedDevice>): List<UsbDeviceRow> {

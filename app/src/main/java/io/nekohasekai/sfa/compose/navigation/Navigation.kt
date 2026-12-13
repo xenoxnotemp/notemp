@@ -342,8 +342,8 @@ fun NavHost(
         composable(
             route = "settings/core",
             enterTransition = slideInFromRight,
-            exitTransition = slideOutToRight,
-            popEnterTransition = slideInFromRight,
+            exitTransition = slideOutToLeft,
+            popEnterTransition = slideInFromLeft,
             popExitTransition = slideOutToRight,
         ) {
             CoreSettingsScreen(navController = navController)

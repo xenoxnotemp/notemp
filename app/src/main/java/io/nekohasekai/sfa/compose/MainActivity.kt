@@ -15,8 +15,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,12 +30,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LinkOff
@@ -93,6 +94,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.sfa.Application
 import io.nekohasekai.sfa.BuildConfig
@@ -414,13 +416,20 @@ class MainActivity :
                 text = {
                     Column(modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(report.profileName, style = MaterialTheme.typography.titleMedium)
-                        Text(report.text, style = MaterialTheme.typography.bodyMedium)
+                        SelectionContainer {
+                            Text(report.text, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 },
                 confirmButton = { TextButton(onClick = { importReports.removeAt(0) }) { Text("Готово") } },
                 dismissButton = {
                     TextButton(onClick = {
                         io.nekohasekai.sfa.ktx.clipboardText = "${report.profileName}\n${report.text}"
+                        android.widget.Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.copied_to_clipboard),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
                     }) { Text("Копировать") }
                 },
             )
@@ -534,6 +543,10 @@ class MainActivity :
                 alertType = alertType,
                 message = message,
                 onDismiss = { currentAlert = null },
+                onOpenLogs = {
+                    currentAlert = null
+                    navController.navigate(Screen.Log.route) { launchSingleTop = true }
+                },
             )
         }
 
@@ -1062,8 +1075,8 @@ class MainActivity :
                     if (useNavigationRail) {
                         androidx.compose.animation.AnimatedVisibility(
                             visible = showPadFab,
-                            enter = scaleIn(),
-                            exit = scaleOut(),
+                            enter = UiMotion.fabScaleIn,
+                            exit = UiMotion.fabScaleOut,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(bottom = bottomOverlayPadding)
@@ -1180,8 +1193,8 @@ class MainActivity :
                                 currentServiceStatus == Status.Stopped &&
                                 dashboardUiState.selectedProfileId != -1L &&
                                 !isSubScreen,
-                            enter = scaleIn(),
-                            exit = scaleOut(),
+                            enter = UiMotion.fabScaleIn,
+                            exit = UiMotion.fabScaleOut,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(bottom = bottomOverlayPadding)
@@ -1402,7 +1415,9 @@ class MainActivity :
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .navigationBarsPadding()
+                        .imePadding(),
                 ) {
                     if (displayConnection != null) {
                         ConnectionDetailsScreen(
@@ -1482,6 +1497,11 @@ class MainActivity :
             } == true
         if (!stopped) {
             Log.e(SWITCH_TAG, "APPLY_CHANGE STOP_OLD timeout status=$currentServiceStatus")
+            io.nekohasekai.sfa.compose.base.GlobalEventBus.emit(
+                io.nekohasekai.sfa.compose.base.UiEvent.ErrorMessage(
+                    "Не удалось остановить сервис для применения настроек ($currentServiceStatus)",
+                ),
+            )
             return
         }
         Log.i(SWITCH_TAG, "APPLY_CHANGE OLD_STOPPED -> START_NEW")
@@ -1495,6 +1515,11 @@ class MainActivity :
             } == true
         if (!leftStopped) {
             Log.e(SWITCH_TAG, "APPLY_CHANGE START_NEW never left Stopped")
+            io.nekohasekai.sfa.compose.base.GlobalEventBus.emit(
+                io.nekohasekai.sfa.compose.base.UiEvent.ErrorMessage(
+                    "Не удалось запустить сервис после изменения настроек",
+                ),
+            )
             return
         }
         val terminal =
@@ -1506,6 +1531,11 @@ class MainActivity :
             }
         if (terminal != Status.Started) {
             Log.e(SWITCH_TAG, "APPLY_CHANGE START_NEW failed terminal=$terminal")
+            io.nekohasekai.sfa.compose.base.GlobalEventBus.emit(
+                io.nekohasekai.sfa.compose.base.UiEvent.ErrorMessage(
+                    "Перезапуск сервиса завершился в статусе: ${terminal ?: "таймаут"}",
+                ),
+            )
             return
         }
         Log.i(SWITCH_TAG, "APPLY_CHANGE CONNECTED")
@@ -1517,7 +1547,12 @@ class MainActivity :
     }
 
     @Composable
-    private fun ServiceAlertDialog(alertType: Alert, message: String?, onDismiss: () -> Unit) {
+    private fun ServiceAlertDialog(
+        alertType: Alert,
+        message: String?,
+        onDismiss: () -> Unit,
+        onOpenLogs: (() -> Unit)? = null,
+    ) {
         val title =
             when (alertType) {
                 Alert.RequestNotificationPermission -> stringResource(R.string.notification_permission_title)
@@ -1535,10 +1570,55 @@ class MainActivity :
                 else -> message
             }
 
+        val showLogActions = alertType in listOf(
+            Alert.StartCommandServer,
+            Alert.CreateService,
+            Alert.StartService,
+        )
+
         AlertDialog(
             onDismissRequest = onDismiss,
             title = title?.let { { Text(text = it) } },
-            text = dialogMessage?.let { { Text(text = it) } },
+            text = dialogMessage?.let { text ->
+                {
+                    Box(
+                        modifier = Modifier
+                            .heightIn(max = 320.dp)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        SelectionContainer {
+                            Text(text = text)
+                        }
+                    }
+                }
+            },
+            dismissButton = if (showLogActions && (dialogMessage != null || onOpenLogs != null)) {
+                {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (dialogMessage != null) {
+                            TextButton(
+                                onClick = {
+                                    io.nekohasekai.sfa.ktx.clipboardText = dialogMessage
+                                    android.widget.Toast.makeText(
+                                        this@MainActivity,
+                                        getString(R.string.copied_to_clipboard),
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                            ) {
+                                Text(stringResource(R.string.per_app_proxy_action_copy))
+                            }
+                        }
+                        if (onOpenLogs != null) {
+                            TextButton(onClick = onOpenLogs) {
+                                Text(stringResource(R.string.title_log))
+                            }
+                        }
+                    }
+                }
+            } else {
+                null
+            },
             confirmButton = {
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.ok))

@@ -4,18 +4,16 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -88,8 +86,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compat.ProfileCodeEditor
 import io.nekohasekai.sfa.compat.ProfileEditorColors
+import io.nekohasekai.sfa.compose.base.SelectableMessageDialog
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
+import io.nekohasekai.sfa.compose.util.UiMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -108,9 +108,18 @@ fun EditProfileContentScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var showUnsavedChangesDialog by remember { mutableStateOf(false) }
+    var showFullConfigError by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
+
+    if (showFullConfigError && !uiState.configurationError.isNullOrBlank()) {
+        SelectableMessageDialog(
+            title = stringResource(R.string.error_title),
+            message = uiState.configurationError ?: "",
+            onDismiss = { showFullConfigError = false },
+        )
+    }
 
     // Handle error messages
     LaunchedEffect(uiState.errorMessage) {
@@ -320,8 +329,8 @@ fun EditProfileContentScreen(
         // Search bar (appears at top when activated)
         AnimatedVisibility(
             visible = uiState.showSearchBar,
-            enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-            exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+            enter = expandVertically(UiMotion.normalTween(), expandFrom = Alignment.Top) + UiMotion.fadeEnter,
+            exit = shrinkVertically(UiMotion.normalTween(), shrinkTowards = Alignment.Top) + UiMotion.fadeExit,
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -390,7 +399,6 @@ fun EditProfileContentScreen(
                                             viewModel.updateSearchQuery("")
                                             focusManager.clearFocus()
                                         },
-                                        modifier = Modifier.size(24.dp),
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
@@ -489,8 +497,8 @@ fun EditProfileContentScreen(
                 onDispose { viewModel.detachEditor() }
             }
 
-            // Simple loading indicator at the top
-            if (uiState.isLoading) {
+            // Simple loading / config check indicator at the top
+            if (uiState.isLoading || uiState.isCheckingConfig) {
                 LinearProgressIndicator(
                     modifier =
                     Modifier
@@ -511,8 +519,8 @@ fun EditProfileContentScreen(
                     // Configuration error banner (appears above the symbol bar)
                     AnimatedVisibility(
                         visible = uiState.configurationError != null,
-                        enter = slideInVertically { it } + fadeIn(),
-                        exit = slideOutVertically { it } + fadeOut(),
+                        enter = UiMotion.barSlideIn,
+                        exit = UiMotion.barSlideOut,
                     ) {
                         Surface(
                             modifier =
@@ -529,6 +537,7 @@ fun EditProfileContentScreen(
                                 modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .clickable { showFullConfigError = true }
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                                 // Match symbol bar padding
                                 verticalAlignment = Alignment.CenterVertically,
@@ -675,8 +684,7 @@ fun EditProfileContentScreen(
                                 modifier =
                                 Modifier
                                     .padding(0.dp)
-                                    .height(36.dp)
-                                    .width(36.dp),
+                                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                 shape = RoundedCornerShape(4.dp),
                                 contentPadding = PaddingValues(0.dp),
                             ) {
@@ -693,8 +701,7 @@ fun EditProfileContentScreen(
                                 modifier =
                                 Modifier
                                     .padding(0.dp)
-                                    .height(36.dp)
-                                    .width(36.dp),
+                                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                 shape = RoundedCornerShape(4.dp),
                                 contentPadding = PaddingValues(0.dp),
                             ) {
@@ -711,8 +718,7 @@ fun EditProfileContentScreen(
                                 modifier =
                                 Modifier
                                     .padding(0.dp)
-                                    .height(36.dp)
-                                    .width(36.dp),
+                                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                 shape = RoundedCornerShape(4.dp),
                                 contentPadding = PaddingValues(0.dp),
                             ) {
@@ -732,8 +738,7 @@ fun EditProfileContentScreen(
                                 modifier =
                                 Modifier
                                     .padding(0.dp)
-                                    .height(36.dp)
-                                    .width(36.dp),
+                                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                 shape = RoundedCornerShape(4.dp),
                                 contentPadding = PaddingValues(0.dp),
                             ) {
@@ -750,8 +755,7 @@ fun EditProfileContentScreen(
                                 modifier =
                                 Modifier
                                     .padding(0.dp)
-                                    .height(36.dp)
-                                    .width(36.dp),
+                                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                 shape = RoundedCornerShape(4.dp),
                                 contentPadding = PaddingValues(0.dp),
                             ) {
@@ -771,8 +775,7 @@ fun EditProfileContentScreen(
                                 modifier =
                                 Modifier
                                     .padding(0.dp)
-                                    .height(36.dp)
-                                    .width(36.dp),
+                                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                 shape = RoundedCornerShape(4.dp),
                                 contentPadding = PaddingValues(0.dp),
                             ) {
@@ -789,8 +792,7 @@ fun EditProfileContentScreen(
                                 modifier =
                                 Modifier
                                     .padding(0.dp)
-                                    .height(36.dp)
-                                    .width(36.dp),
+                                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                 shape = RoundedCornerShape(4.dp),
                                 contentPadding = PaddingValues(0.dp),
                             ) {
@@ -811,7 +813,7 @@ fun EditProfileContentScreen(
                                     modifier =
                                     Modifier
                                         .padding(0.dp)
-                                        .height(36.dp),
+                                        .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                     shape = RoundedCornerShape(4.dp),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                 ) {
@@ -833,8 +835,7 @@ fun EditProfileContentScreen(
                                     modifier =
                                     Modifier
                                         .padding(0.dp)
-                                        .height(36.dp)
-                                        .width(36.dp),
+                                        .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
                                     shape = RoundedCornerShape(4.dp),
                                     contentPadding = PaddingValues(0.dp),
                                 ) {

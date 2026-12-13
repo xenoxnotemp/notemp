@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import io.nekohasekai.sfa.compose.util.UiMotion
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -235,7 +237,7 @@ fun ProfilesCard(
         }
 
     Column(
-        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = UiMotion.standardSpring()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
@@ -279,6 +281,7 @@ fun ProfilesCard(
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerLow
                         },
+                        animationSpec = UiMotion.quickTween(),
                         label = "subscriptionSelection",
                     )
                 Surface(
@@ -434,7 +437,7 @@ fun ProfilesCard(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
                 Text(
                     text = stringResource(R.string.add_profile),
                     style = MaterialTheme.typography.titleLarge,

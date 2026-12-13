@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.sfa.R
+import io.nekohasekai.sfa.compose.theme.rememberSemanticColors
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.constant.Status
@@ -278,18 +279,26 @@ fun STUNTestScreen(
     }
 }
 
-private fun natMappingColor(value: Int): Color = when (value) {
-    Libbox.NATMappingEndpointIndependent.toInt() -> Color.Green
-    Libbox.NATMappingAddressDependent.toInt() -> Color.Yellow
-    Libbox.NATMappingAddressAndPortDependent.toInt() -> Color.Red
-    else -> Color.Unspecified
+@Composable
+private fun natMappingColor(value: Int): Color {
+    val semantics = rememberSemanticColors()
+    return when (value) {
+        Libbox.NATMappingEndpointIndependent.toInt() -> semantics.success
+        Libbox.NATMappingAddressDependent.toInt() -> semantics.warning
+        Libbox.NATMappingAddressAndPortDependent.toInt() -> semantics.error
+        else -> Color.Unspecified
+    }
 }
 
-private fun natFilteringColor(value: Int): Color = when (value) {
-    Libbox.NATFilteringEndpointIndependent.toInt() -> Color.Green
-    Libbox.NATFilteringAddressDependent.toInt() -> Color.Yellow
-    Libbox.NATFilteringAddressAndPortDependent.toInt() -> Color.Red
-    else -> Color.Unspecified
+@Composable
+private fun natFilteringColor(value: Int): Color {
+    val semantics = rememberSemanticColors()
+    return when (value) {
+        Libbox.NATFilteringEndpointIndependent.toInt() -> semantics.success
+        Libbox.NATFilteringAddressDependent.toInt() -> semantics.warning
+        Libbox.NATFilteringAddressAndPortDependent.toInt() -> semantics.error
+        else -> Color.Unspecified
+    }
 }
 
 @Composable

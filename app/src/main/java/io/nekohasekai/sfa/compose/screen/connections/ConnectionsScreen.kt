@@ -1,10 +1,6 @@
 package io.nekohasekai.sfa.compose.screen.connections
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -35,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -63,6 +61,7 @@ import io.nekohasekai.sfa.compat.rememberOverscrollEffectCompat
 import io.nekohasekai.sfa.compose.model.Connection
 import io.nekohasekai.sfa.compose.model.ConnectionSort
 import io.nekohasekai.sfa.compose.model.ConnectionStateFilter
+import io.nekohasekai.sfa.compose.util.UiMotion
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.compose.util.rememberSheetDismissFromContentOnlyIfGestureStartedAtTopModifier
@@ -284,7 +283,7 @@ fun ConnectionsPage(
     } else {
         val scaffoldPadding = LocalScaffoldPadding.current
         Column(
-            modifier = modifier.fillMaxSize().padding(scaffoldPadding),
+            modifier = modifier.fillMaxSize().padding(top = scaffoldPadding.calculateTopPadding()),
         ) {
             headerContent()
             ConnectionsScreen(
@@ -408,6 +407,7 @@ fun ConnectionsScreen(
             modifier =
             modifier
                 .fillMaxSize()
+                .imePadding()
                 .then(sheetSwipeToDismissModifier),
             state = lazyListState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
@@ -423,8 +423,8 @@ fun ConnectionsScreen(
             item(key = "connections_search") {
                 AnimatedVisibility(
                     visible = uiState.isSearchActive,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
+                    enter = UiMotion.expandEnter,
+                    exit = UiMotion.shrinkExit,
                 ) {
                     val focusRequester = remember { FocusRequester() }
 
@@ -468,6 +468,37 @@ fun ConnectionsScreen(
                     }
                 }
 
+                uiState.connections.isEmpty() -> {
+                    item(key = "connections_empty") {
+                        val hasFilters = uiState.searchText.isNotEmpty() || uiState.stateFilter != ConnectionStateFilter.Active
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 48.dp, horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = if (hasFilters || uiState.allConnections.isNotEmpty()) {
+                                    "Соединения не найдены"
+                                } else {
+                                    "Нет активных соединений"
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (hasFilters) {
+                                TextButton(onClick = {
+                                    viewModel.setSearchText("")
+                                    viewModel.setStateFilter(ConnectionStateFilter.Active)
+                                }) {
+                                    Text(stringResource(R.string.clear_filter))
+                                }
+                            }
+                        }
+                    }
+                }
+
                 else -> {
                     items(
                         items = uiState.connections,
@@ -483,11 +514,11 @@ fun ConnectionsScreen(
             }
         }
     } else {
-        Column(modifier = modifier.fillMaxSize()) {
+        Column(modifier = modifier.fillMaxSize().imePadding()) {
             AnimatedVisibility(
                 visible = uiState.isSearchActive,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                enter = UiMotion.expandEnter,
+                exit = UiMotion.shrinkExit,
             ) {
                 val focusRequester = remember { FocusRequester() }
 
@@ -524,6 +555,37 @@ fun ConnectionsScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator()
+                    }
+                }
+
+                uiState.connections.isEmpty() -> {
+                    val hasFilters = uiState.searchText.isNotEmpty() || uiState.stateFilter != ConnectionStateFilter.Active
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = if (hasFilters || uiState.allConnections.isNotEmpty()) {
+                                    "Соединения не найдены"
+                                } else {
+                                    "Нет активных соединений"
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (hasFilters) {
+                                TextButton(onClick = {
+                                    viewModel.setSearchText("")
+                                    viewModel.setStateFilter(ConnectionStateFilter.Active)
+                                }) {
+                                    Text(stringResource(R.string.clear_filter))
+                                }
+                            }
+                        }
                     }
                 }
 

@@ -146,14 +146,14 @@
     <string name="profile_input_required">Required</string>
     <string name="profile_update">Update</string>
     
-    <string name="error_subscription_tls_timeout">Не удалось установить защищённое соединение с сервером подписки</string>
-    <string name="error_subscription_tls">Не удалось установить защищённое соединение с сервером подписки</string>
-    <string name="error_subscription_dns">Не удалось определить адрес сервера подписки</string>
-    <string name="error_subscription_timeout">Превышено время ожидания соединения</string>
-    <string name="error_subscription_http_auth">Сервер подписки отклонил запрос</string>
-    <string name="error_subscription_http">Сервер подписки вернул ошибку</string>
-    <string name="error_subscription_connection">Не удалось подключиться к серверу подписки</string>
-    <string name="error_subscription_unknown">Не удалось обновить подписку</string>
+    <string name="error_subscription_tls_timeout">Could not establish a secure connection to the subscription server (TLS timeout)</string>
+    <string name="error_subscription_tls">Could not establish a secure connection to the subscription server</string>
+    <string name="error_subscription_dns">Could not resolve the subscription server address</string>
+    <string name="error_subscription_timeout">Connection timed out</string>
+    <string name="error_subscription_http_auth">Subscription server rejected the request</string>
+    <string name="error_subscription_http">Subscription server returned an error</string>
+    <string name="error_subscription_connection">Could not connect to the subscription server</string>
+    <string name="error_subscription_unknown">Failed to update subscription</string>
 
     <string name="profile_auto_update">Auto Update</string>
     <string name="profile_auto_update_interval">Auto Update Interval (Minutes)</string>

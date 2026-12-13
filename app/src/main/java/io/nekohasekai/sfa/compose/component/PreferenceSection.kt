@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import io.nekohasekai.sfa.compose.util.UiMotion
 
 @Composable
 fun PreferenceSection(
@@ -26,7 +27,11 @@ fun PreferenceSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "sectionChevron")
+    val rotation by animateFloatAsState(
+        if (expanded) 180f else 0f,
+        animationSpec = UiMotion.quickTween(),
+        label = "sectionChevron",
+    )
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = MaterialTheme.shapes.large,
@@ -64,7 +69,11 @@ fun PreferenceSection(
         } else {
             header()
         }
-        AnimatedVisibility(visible = !collapsible || expanded) {
+        AnimatedVisibility(
+            visible = !collapsible || expanded,
+            enter = UiMotion.expandEnter,
+            exit = UiMotion.shrinkExit,
+        ) {
             Column(Modifier.fillMaxWidth()) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 content()

@@ -78,6 +78,7 @@ import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compose.LineChart
 import io.nekohasekai.sfa.compose.base.GlobalEventBus
 import io.nekohasekai.sfa.compose.base.UiEvent
+import io.nekohasekai.sfa.compose.theme.rememberSemanticColors
 import io.nekohasekai.sfa.compose.topbar.LocalScaffoldPadding
 import io.nekohasekai.sfa.compose.topbar.OverrideTopBar
 import io.nekohasekai.sfa.ktx.clipboardText
@@ -121,12 +122,13 @@ fun TailscalePeerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        val semantics = rememberSemanticColors()
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (peer?.online == true) Color(0xFF4CAF50) else Color.Gray,
+                                    if (peer?.online == true) semantics.success else semantics.neutral,
                                 ),
                         )
                         Text(
@@ -356,6 +358,7 @@ fun TailscalePeerScreen(
                     modifier = Modifier.padding(16.dp),
                 ) {
                     if (pingState.hasResult) {
+                        val semantics = rememberSemanticColors()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -363,29 +366,29 @@ fun TailscalePeerScreen(
                             if (pingState.isDirect) {
                                 Text(
                                     text = "\u2192 ",
-                                    color = Color(0xFF4CAF50),
+                                    color = semantics.success,
                                 )
                                 Text(
                                     text = stringResource(R.string.tailscale_ping_direct),
-                                    color = Color(0xFF4CAF50),
+                                    color = semantics.success,
                                 )
                             } else if (pingState.peerRelay.isNotEmpty()) {
                                 Text(
                                     text = "\u21BB ",
-                                    color = Color(0xFF2196F3),
+                                    color = semantics.info,
                                 )
                                 Text(
                                     text = stringResource(R.string.tailscale_ping_peer_relay),
-                                    color = Color(0xFF2196F3),
+                                    color = semantics.info,
                                 )
                             } else {
                                 Text(
                                     text = "\u21BB ",
-                                    color = Color(0xFFFF9800),
+                                    color = semantics.warning,
                                 )
                                 Text(
                                     text = stringResource(R.string.tailscale_ping_derp),
-                                    color = Color(0xFFFF9800),
+                                    color = semantics.warning,
                                 )
                             }
                             Spacer(modifier = Modifier.weight(1f))
@@ -426,9 +429,9 @@ fun TailscalePeerScreen(
                                 LineChart(
                                     data = pingState.latencyHistory,
                                     lineColor = if (pingState.isDirect) {
-                                        Color(0xFF4CAF50)
+                                        semantics.success
                                     } else {
-                                        Color(0xFF2196F3)
+                                        semantics.info
                                     },
                                     animate = false,
                                     modifier = Modifier.weight(1f),
