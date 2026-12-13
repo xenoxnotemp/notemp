@@ -55,7 +55,10 @@ object NetworkErrorPresentation {
                     NetworkErrorKind.DNS
                 hasType(typeBlob, "sockettimeoutexception", "timeoutexception") ||
                     hasHint(hintBlob, "deadline exceeded", "i/o timeout") ||
-                    ("timeout" in hintBlob && !hasHint(hintBlob, "tls handshake timeout", "handshake timeout")) ->
+                    (
+                        "timeout" in hintBlob &&
+                            !hasHint(hintBlob, "tls handshake timeout", "handshake timeout", "gateway timeout")
+                        ) ->
                     NetworkErrorKind.TIMEOUT
                 hasHint(
                     hintBlob,
