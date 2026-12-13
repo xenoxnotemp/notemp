@@ -40,7 +40,8 @@ object BackupManager {
                 put("settings", jsonArray)
             }
 
-            context.contentResolver.openOutputStream(uri)?.use { outputStream ->
+            context.contentResolver.openOutputStream(uri) ?: return@withContext Result.failure(Exception("Failed to open output stream"))
+            context.contentResolver.openOutputStream(uri)!!.use { outputStream ->
                 outputStream.write(resultJson.toString(2).toByteArray())
             }
             Result.success(Unit)
