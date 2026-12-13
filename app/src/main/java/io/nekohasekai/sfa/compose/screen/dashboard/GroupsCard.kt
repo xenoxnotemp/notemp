@@ -330,6 +330,33 @@ private fun GroupsCardContent(
             else -> 2
         }
 
+    val expandedRowsByGroup =
+        remember(uiState.groups, uiState.expandedGroups, query, protocol, uiState.sortByPing, columns) {
+            buildMap {
+                uiState.groups.forEach { group ->
+                    if (!uiState.expandedGroups.contains(group.tag)) return@forEach
+                    val filtered =
+                        group.items.filter {
+                            (
+                                query.isBlank() ||
+                                    it.tag.contains(query, ignoreCase = true)
+                                ) &&
+                                (protocol.isBlank() || it.displayType == protocol)
+                        }
+                    val ordered =
+                        if (uiState.sortByPing) {
+                            filtered.sortedWith(
+                                compareBy<GroupItem> { it.urlTestDelay == 0 }
+                                    .thenBy { it.urlTestDelay },
+                            )
+                        } else {
+                            filtered
+                        }
+                    put(group.tag, ordered.chunked(columns))
+                }
+            }
+        }
+
     LazyColumnCompat(
         modifier =
         modifier
@@ -430,27 +457,7 @@ private fun GroupsCardContent(
                     }
 
                     if (isExpanded) {
-                        val rowItems =
-                            remember(group.items, query, protocol, uiState.sortByPing, columns) {
-                                val filtered =
-                                    group.items.filter {
-                                        (
-                                            query.isBlank() ||
-                                                it.tag.contains(query, ignoreCase = true)
-                                            ) &&
-                                            (protocol.isBlank() || it.displayType == protocol)
-                                    }
-                                val ordered =
-                                    if (uiState.sortByPing) {
-                                        filtered.sortedWith(
-                                            compareBy<GroupItem> { it.urlTestDelay == 0 }
-                                                .thenBy { it.urlTestDelay },
-                                        )
-                                    } else {
-                                        filtered
-                                    }
-                                ordered.chunked(columns)
-                            }
+                        val rowItems = expandedRowsByGroup[group.tag].orEmpty()
                         if (rowItems.isEmpty()) {
                             item(key = "empty:${group.tag}") {
                                 Text(
