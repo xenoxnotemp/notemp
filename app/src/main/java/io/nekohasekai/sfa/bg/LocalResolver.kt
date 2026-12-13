@@ -22,9 +22,13 @@ object LocalResolver : LocalDNSTransport {
 
     override fun raw(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
+    private fun awaitDefaultNetwork() = DefaultNetworkMonitor.defaultNetwork
+        ?: runBlocking { kotlinx.coroutines.withTimeoutOrNull(2000L) { DefaultNetworkMonitor.require() } }
+        ?: error("missing default interface")
+
     @RequiresApi(Build.VERSION_CODES.Q)
     override fun exchange(ctx: ExchangeContext, message: ByteArray) {
-        val defaultNetwork = DefaultNetworkMonitor.defaultNetwork ?: error("missing default interface")
+        val defaultNetwork = awaitDefaultNetwork()
         return runBlocking {
             suspendCoroutine { continuation ->
                 val signal = CancellationSignal()
@@ -67,7 +71,7 @@ object LocalResolver : LocalDNSTransport {
     }
 
     override fun lookup(ctx: ExchangeContext, network: String, domain: String) {
-        val defaultNetwork = DefaultNetworkMonitor.defaultNetwork ?: error("missing default interface")
+        val defaultNetwork = awaitDefaultNetwork()
         return runBlocking {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 suspendCoroutine { continuation ->

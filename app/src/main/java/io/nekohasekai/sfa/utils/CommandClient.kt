@@ -113,6 +113,10 @@ open class CommandClient(
     fun connect() {
         val epoch: Int
         val previousClient: io.nekohasekai.libbox.CommandClient?
+        synchronized(additionalHandlers) {
+            cachedGroups = null
+            cachedOutbounds = null
+        }
         synchronized(access) {
             epoch = ++connectionEpoch
             previousClient = commandClient
@@ -189,6 +193,10 @@ open class CommandClient(
     @OptIn(DelicateCoroutinesApi::class)
     fun disconnect() {
         val client: io.nekohasekai.libbox.CommandClient?
+        synchronized(additionalHandlers) {
+            cachedGroups = null
+            cachedOutbounds = null
+        }
         synchronized(access) {
             connectionEpoch++
             client = commandClient
@@ -216,7 +224,10 @@ open class CommandClient(
         }
 
         override fun disconnected(message: String?) {
-            if (!isActiveEpoch(epoch)) return
+            synchronized(access) {
+                if (epoch != connectionEpoch) return
+                commandClient = null
+            }
             getAllHandlers().forEach { it.onDisconnected() }
             if (message != null) {
                 handler.onConnectionError(ConnectionErrorKind.ConnectionLost, message)
@@ -232,7 +243,10 @@ open class CommandClient(
             while (message.hasNext()) {
                 groups.add(message.next())
             }
-            cachedGroups = groups
+            synchronized(additionalHandlers) {
+                if (!isActiveEpoch(epoch)) return
+                cachedGroups = groups
+            }
             getAllHandlers().forEach { it.updateGroups(groups) }
         }
 
@@ -244,7 +258,10 @@ open class CommandClient(
             while (message.hasNext()) {
                 outbounds.add(message.next())
             }
-            cachedOutbounds = outbounds
+            synchronized(additionalHandlers) {
+                if (!isActiveEpoch(epoch)) return
+                cachedOutbounds = outbounds
+            }
             getAllHandlers().forEach { it.updateOutbounds(outbounds) }
         }
 

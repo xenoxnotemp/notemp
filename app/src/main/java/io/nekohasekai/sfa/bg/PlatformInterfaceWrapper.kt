@@ -204,8 +204,12 @@ interface PlatformInterfaceWrapper : PlatformInterface {
                 )
             }
         }
+        val previous = neighborCallback
         neighborCallback = callback
         runBlocking(Dispatchers.IO) {
+            if (previous != null) {
+                runCatching { RootClient.unregisterNeighborTableCallback(previous) }
+            }
             RootClient.registerNeighborTableCallback(callback)
         }
     }

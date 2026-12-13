@@ -295,5 +295,61 @@ class LegacyDnsFakeIpMigrationTest {
         )
     }
 
+    @Test
+    fun fullConfigParsePreservesAndMigratesLegacyFakeIpAddressServer() {
+        val raw = JSONObject()
+            .put(
+                "dns",
+                JSONObject()
+                    .put(
+                        "servers",
+                        JSONArray()
+                            .put(JSONObject().put("address", "1.1.1.1").put("tag", "remote"))
+                            .put(JSONObject().put("address", "fakeip").put("tag", "fakeip")),
+                    )
+                    .put(
+                        "fakeip",
+                        JSONObject()
+                            .put("enabled", true)
+                            .put("inet4_range", "198.18.0.0/15"),
+                    ),
+            )
+            .put(
+                "outbounds",
+                JSONArray().put(JSONObject().put("type", "direct").put("tag", "direct")),
+            )
+            .toString()
+        val parsed = SubscriptionContentParser().parse(raw)
+        val dns = JSONObject(parsed.config).getJSONObject("dns")
+        assertFalse(dns.has("fakeip"))
+        val fake = findFakeIp(dns)
+        assertEquals("fakeip", fake.getString("type"))
+        assertEquals("198.18.0.0/15", fake.getString("inet4_range"))
+    }
+
+    @Test
+    fun fullConfigParseRejectsDisabledFakeIpWithLegacyAddressServer() {
+        val raw = JSONObject()
+            .put(
+                "dns",
+                JSONObject()
+                    .put(
+                        "servers",
+                        JSONArray().put(JSONObject().put("address", "fakeip").put("tag", "fakeip")),
+                    )
+                    .put("fakeip", JSONObject().put("enabled", false)),
+            )
+            .put(
+                "outbounds",
+                JSONArray().put(JSONObject().put("type", "direct").put("tag", "direct")),
+            )
+            .toString()
+        try {
+            SubscriptionContentParser().parse(raw)
+            fail("expected LegacyDnsFakeIpIncompatibleException")
+        } catch (e: LegacyDnsFakeIpIncompatibleException) {
+            assertTrue(e.message!!.startsWith("LEGACY_DNS_FAKEIP_INCOMPATIBLE"))
+        }
+    }
 
 }

@@ -91,4 +91,13 @@ class ImportIssueCodeTest {
         assertNotNull(result)
         assertFalse(result!!.message.orEmpty().contains("://"))
     }
+
+    @Test
+    fun malformedFinalMaskJsonMapsToParseError() {
+        val valid = "vless://11111111-1111-4111-8111-111111111111@example.org:443?security=tls&sni=example.org#ok"
+        val badFm = "vless://11111111-1111-4111-8111-111111111111@example.org:443?security=tls&sni=example.org&fm=not-json#bad"
+        val result = SubscriptionContentParser().parse("$valid\n$badFm")
+        assertEquals(1, result.report.imported)
+        assertEquals(ImportIssueCode.PARSE_ERROR, result.report.issues.single().code)
+    }
 }

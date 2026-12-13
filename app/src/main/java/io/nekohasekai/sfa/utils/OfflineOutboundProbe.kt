@@ -29,27 +29,40 @@ class OfflineProbePlatform : PlatformInterfaceWrapper {
                     if (generation == token) publishNetwork(current, listener)
                 }
             }
-            // Do not return to native Box.Start with an uninitialised default interface.
-            // Get is processed after Start and awaits the first network callback.
-            awaitProbeNetwork({ network }, { DefaultNetworkListener.get() })
-            publishInitialInterface(
-                resolve = {
-                    network?.let { current ->
-                        val name = Application.connectivity.getLinkProperties(current)?.interfaceName
-                        val index = name?.let { runCatching { NetworkInterface.getByName(it)?.index }.getOrNull() }
-                        if (name != null && index != null && index > 0) Triple(current, name, index) else null
-                    }
-                },
-                isCurrent = { generation == token },
-                publish = { (current, name, index) ->
-                    synchronized(this@OfflineProbePlatform) {
-                        if (generation != token || network != current) false else {
-                            listener.updateDefaultInterface(name, index, false, false)
-                            true
+            try {
+                // Do not return to native Box.Start with an uninitialised default interface.
+                // Get is processed after Start and awaits the first network callback.
+                awaitProbeNetwork({ network }, { DefaultNetworkListener.get() })
+                publishInitialInterface(
+                    resolve = {
+                        network?.let { current ->
+                            val name = Application.connectivity.getLinkProperties(current)?.interfaceName
+                            val index = name?.let { runCatching { NetworkInterface.getByName(it)?.index }.getOrNull() }
+                            if (name != null && index != null && index > 0) Triple(current, name, index) else null
                         }
+                    },
+                    isCurrent = { generation == token },
+                    publish = { (current, name, index) ->
+                        synchronized(this@OfflineProbePlatform) {
+                            if (generation != token || network != current) false else {
+                                listener.updateDefaultInterface(name, index, false, false)
+                                true
+                            }
+                        }
+                    },
+                )
+            } catch (t: Throwable) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                    runCatching { DefaultNetworkListener.stop(this@OfflineProbePlatform) }
+                }
+                synchronized(this@OfflineProbePlatform) {
+                    if (generation == token) {
+                        generation++
+                        network = null
                     }
-                },
-            )
+                }
+                throw t
+            }
         }
     }
 

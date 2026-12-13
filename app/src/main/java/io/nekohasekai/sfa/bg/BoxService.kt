@@ -99,7 +99,27 @@ class BoxService(private val service: Service, private val platformInterface: Pl
         }
     }
 
-    var fileDescriptor: ParcelFileDescriptor? = null
+    private val tunLock = Any()
+    private var fileDescriptor: ParcelFileDescriptor? = null
+
+    internal fun replaceTun(pfd: ParcelFileDescriptor): Boolean {
+        val (accepted, previous) = synchronized(tunLock) {
+            val currentStatus = status.value
+            if (currentStatus == Status.Stopping || currentStatus == Status.Stopped) {
+                false to null
+            } else {
+                val old = fileDescriptor
+                fileDescriptor = pfd
+                true to old
+            }
+        }
+        if (!accepted) {
+            runCatching { pfd.close() }.onFailure { Log.w(TAG, "TUN close failed") }
+            return false
+        }
+        runCatching { previous?.close() }.onFailure { Log.w(TAG, "TUN close failed") }
+        return true
+    }
 
     private val status = MutableLiveData(Status.Stopped)
     private val binder = ServiceBinder(status)
@@ -489,8 +509,11 @@ class BoxService(private val service: Service, private val platformInterface: Pl
     }
 
     private fun closeTun() {
-        val descriptor = fileDescriptor
-        fileDescriptor = null
+        val descriptor = synchronized(tunLock) {
+            val current = fileDescriptor
+            fileDescriptor = null
+            current
+        }
         runCatching { descriptor?.close() }.onFailure { Log.w(TAG, "TUN close failed") }
     }
 
@@ -579,31 +602,40 @@ class BoxService(private val service: Service, private val platformInterface: Pl
         val intentSwitch = intent?.getLongExtra(EXTRA_SWITCH_REQUEST_ID, -1L) ?: -1L
 
         startJob = GlobalScope.launch(Dispatchers.IO) {
-            lifecycleMutex.withLock {
-                Settings.startedByUser = true
-                val requestId =
-                    SwitchStartResolver.resolveRequestId(
-                        intentSwitch,
-                        RuntimeProfileState.currentSwitchRequestId(),
+            try {
+                lifecycleMutex.withLock {
+                    Settings.startedByUser = true
+                    val requestId =
+                        SwitchStartResolver.resolveRequestId(
+                            intentSwitch,
+                            RuntimeProfileState.currentSwitchRequestId(),
+                        )
+                    val profileId =
+                        SwitchStartResolver.resolveProfileId(intentTarget, Settings.selectedProfile)
+                    if (profileId != -1L && !RuntimeProfileState.beginStart(requestId, profileId)) {
+                        quietStopAfterStaleStart()
+                        return@withLock
+                    }
+                    android.util.Log.i(
+                        SWITCH_TAG,
+                        "START_BEGIN requestId=$requestId profileId=$profileId " +
+                            "intentTarget=$intentTarget",
                     )
-                val profileId =
-                    SwitchStartResolver.resolveProfileId(intentTarget, Settings.selectedProfile)
-                if (profileId != -1L && !RuntimeProfileState.beginStart(requestId, profileId)) {
-                    quietStopAfterStaleStart()
-                    return@withLock
+                    try {
+                        startCommandServer()
+                    } catch (e: Exception) {
+                        stopAndAlert(Alert.StartCommandServer, e.message)
+                        return@withLock
+                    }
+                    startService(requestId, profileId)
                 }
-                android.util.Log.i(
-                    SWITCH_TAG,
-                    "START_BEGIN requestId=$requestId profileId=$profileId " +
-                        "intentTarget=$intentTarget",
-                )
-                try {
-                    startCommandServer()
-                } catch (e: Exception) {
-                    stopAndAlert(Alert.StartCommandServer, e.message)
-                    return@withLock
+            } finally {
+                withContext(kotlinx.coroutines.NonCancellable) {
+                    val stillStarting = withContext(Dispatchers.Main) { status.value == Status.Starting }
+                    if (stillStarting) {
+                        quietStopAfterStaleStart()
+                    }
                 }
-                startService(requestId, profileId)
             }
         }
         return Service.START_NOT_STICKY

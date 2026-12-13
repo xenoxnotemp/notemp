@@ -34,10 +34,22 @@ object DefaultNetworkMonitor {
                 checkDefaultInterfaceUpdate(network)
             }
         }
-        // The listener owns the live snapshot. An awaited result may already have been lost.
-        withTimeout(10000L) { DefaultNetworkListener.get() }
-        synchronized(this) {
-            if (monitorGeneration == token) checkDefaultInterfaceUpdate(defaultNetwork)
+        try {
+            // The listener owns the live snapshot. An awaited result may already have been lost.
+            withTimeout(10000L) { DefaultNetworkListener.get() }
+            synchronized(this) {
+                if (monitorGeneration == token) checkDefaultInterfaceUpdate(defaultNetwork)
+            }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                runCatching { stop() }
+            }
+            throw IllegalStateException("Default network unavailable", e)
+        } catch (t: Throwable) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                runCatching { stop() }
+            }
+            throw t
         }
     }
 
