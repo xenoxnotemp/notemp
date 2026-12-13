@@ -610,7 +610,7 @@ private fun GroupHeader(
             val rotationAngle by
                 animateFloatAsState(
                     targetValue = if (isExpanded) 180f else 0f,
-                    animationSpec = tween(UiMotion.DURATION_QUICK),
+                    animationSpec = UiMotion.quickTween(),
                     label = "ExpandIcon",
                 )
 
