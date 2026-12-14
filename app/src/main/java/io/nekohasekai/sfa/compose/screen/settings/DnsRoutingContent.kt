@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.nekohasekai.sfa.compose.component.PreferenceSection
 import org.json.JSONArray
@@ -83,7 +84,7 @@ internal fun DnsRoutingContent(dns: JSONObject, onChange: (JSONArray) -> Unit) {
                 },
                 colors =
                 ListItemDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    containerColor = Color.Transparent,
                 ),
             )
             Row(Modifier.padding(horizontal = 16.dp)) {

@@ -312,10 +312,34 @@ fun NavHost(
                 }
             }
         }
-        composable("settings/rule-sets") { RuleSetsScreen(navController) }
-        composable("settings/dns") { DnsSettingsScreen(navController) }
-        composable("settings/appearance") { AppearanceSettingsScreen(navController) }
-        composable("settings/network-options") { NetworkOptionsScreen(navController) }
+        composable(
+            route = "settings/rule-sets",
+            enterTransition = slideInFromRight,
+            exitTransition = slideOutToLeft,
+            popEnterTransition = slideInFromLeft,
+            popExitTransition = slideOutToRight,
+        ) { RuleSetsScreen(navController) }
+        composable(
+            route = "settings/dns",
+            enterTransition = slideInFromRight,
+            exitTransition = slideOutToLeft,
+            popEnterTransition = slideInFromLeft,
+            popExitTransition = slideOutToRight,
+        ) { DnsSettingsScreen(navController) }
+        composable(
+            route = "settings/appearance",
+            enterTransition = slideInFromRight,
+            exitTransition = slideOutToLeft,
+            popEnterTransition = slideInFromLeft,
+            popExitTransition = slideOutToRight,
+        ) { AppearanceSettingsScreen(navController) }
+        composable(
+            route = "settings/network-options",
+            enterTransition = slideInFromRight,
+            exitTransition = slideOutToLeft,
+            popEnterTransition = slideInFromLeft,
+            popExitTransition = slideOutToRight,
+        ) { NetworkOptionsScreen(navController) }
         composable(Screen.Settings.route) { SettingsScreen(navController = navController) }
 
         // Settings subscreens with slide animations

@@ -435,6 +435,8 @@
     <string name="content_description_collapse_search">Свернуть поиск</string>
     <string name="content_description_search_logs">Поиск в логе</string>
     <string name="content_description_more_options">Дополнительные параметры</string>
+    <string name="content_description_show_secret">Показать секрет</string>
+    <string name="content_description_hide_secret">Скрыть секрет</string>
     
     <!-- Tools -->
     <string name="title_tools">Инструменты</string>

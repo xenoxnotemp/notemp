@@ -565,21 +565,34 @@ private fun PeerItem(
     }
 }
 
-private data class PeerBadge(val text: String, val color: Color)
+private data class PeerBadge(val text: String, val containerColor: Color, val contentColor: Color)
 
 @Composable
 private fun peerBadges(peer: TailscalePeerData): List<PeerBadge> {
     if (!peer.online) return emptyList()
+    val scheme = MaterialTheme.colorScheme
     val badges = mutableListOf<PeerBadge>()
     if (peer.shareeNode) {
-        badges += PeerBadge(stringResource(R.string.tailscale_shared_in), Color(0xFFC62828))
+        badges += PeerBadge(
+            stringResource(R.string.tailscale_shared_in),
+            scheme.errorContainer,
+            scheme.onErrorContainer,
+        )
     }
     if (peer.exitNodeOption) {
-        badges += PeerBadge(stringResource(R.string.tailscale_exit_node), Color(0xFF1565C0))
+        badges += PeerBadge(
+            stringResource(R.string.tailscale_exit_node),
+            scheme.primaryContainer,
+            scheme.onPrimaryContainer,
+        )
     }
     when {
         peer.expired -> {
-            badges += PeerBadge(stringResource(R.string.tailscale_expired), Color(0xFFC62828))
+            badges += PeerBadge(
+                stringResource(R.string.tailscale_expired),
+                scheme.errorContainer,
+                scheme.onErrorContainer,
+            )
         }
         peer.keyExpiry > 0 -> {
             val expiryMs = peer.keyExpiry * 1000
@@ -592,15 +605,27 @@ private fun peerBadges(peer: TailscalePeerData): List<PeerBadge> {
                     DateUtils.MINUTE_IN_MILLIS,
                     DateUtils.FORMAT_ABBREV_RELATIVE,
                 ).toString()
-                badges += PeerBadge(stringResource(R.string.tailscale_expires_relative, rel), Color(0xFF546E7A))
+                badges += PeerBadge(
+                    stringResource(R.string.tailscale_expires_relative, rel),
+                    scheme.secondaryContainer,
+                    scheme.onSecondaryContainer,
+                )
             }
         }
         else -> {
-            badges += PeerBadge(stringResource(R.string.tailscale_key_expiry_disabled), Color(0xFF546E7A))
+            badges += PeerBadge(
+                stringResource(R.string.tailscale_key_expiry_disabled),
+                scheme.secondaryContainer,
+                scheme.onSecondaryContainer,
+            )
         }
     }
     if (peer.sshHostKeys.isNotEmpty()) {
-        badges += PeerBadge(stringResource(R.string.tailscale_ssh), Color(0xFF2E7D32))
+        badges += PeerBadge(
+            stringResource(R.string.tailscale_ssh),
+            scheme.tertiaryContainer,
+            scheme.onTertiaryContainer,
+        )
     }
     return badges
 }
@@ -610,11 +635,11 @@ private fun PeerBadgeView(badge: PeerBadge) {
     Text(
         text = badge.text,
         style = MaterialTheme.typography.labelSmall,
-        color = Color.White,
+        color = badge.contentColor,
         maxLines = 1,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(badge.color)
+            .background(badge.containerColor)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

@@ -82,6 +82,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -1236,7 +1237,7 @@ class MainActivity :
                 Row(modifier = Modifier.fillMaxSize()) {
                     Surface(tonalElevation = 1.dp) {
                         NavigationRail(
-                            modifier = Modifier.fillMaxHeight(),
+                            modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
                         ) {
                             val hasUpdate by UpdateState.hasUpdate
                             railScreens.forEach { screen ->
@@ -1260,7 +1261,13 @@ class MainActivity :
                                             Icon(screen.icon, contentDescription = null)
                                         }
                                     },
-                                    label = { Text(stringResource(screen.titleRes)) },
+                                    label = {
+                                        Text(
+                                            text = stringResource(screen.titleRes),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
                                     selected = selected,
                                     onClick = {
                                         navController.navigate(screen.route) {
@@ -1312,10 +1319,16 @@ class MainActivity :
                                             onStopClick = { dashboardViewModel.toggleService() },
                                         )
                                     }
-                                    androidx.compose.material3.HorizontalDivider(
-                                        Modifier.padding(horizontal = 16.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant,
-                                    )
+                                    AnimatedVisibility(
+                                        visible = !isRemote && showLocalSessionPanel,
+                                        enter = UiMotion.fadeEnter,
+                                        exit = UiMotion.fadeExit,
+                                    ) {
+                                        androidx.compose.material3.HorizontalDivider(
+                                            Modifier.padding(horizontal = 16.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                        )
+                                    }
                                     NavigationBar(containerColor = androidx.compose.ui.graphics.Color.Transparent) {
                                         bottomNavigationScreens.forEach { screen ->
                                             NavigationBarItem(
@@ -1336,7 +1349,13 @@ class MainActivity :
                                                         Icon(screen.icon, contentDescription = null)
                                                     }
                                                 },
-                                                label = { Text(stringResource(screen.titleRes)) },
+                                                label = {
+                                                    Text(
+                                                        text = stringResource(screen.titleRes),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                },
                                                 selected =
                                                 currentDestination?.hierarchy?.any {
                                                     it.route == screen.route

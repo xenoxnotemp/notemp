@@ -1449,7 +1449,13 @@ private fun GitHubTokenDialog(
                     IconButton(onClick = { tokenVisible = !tokenVisible }) {
                         Icon(
                             imageVector = if (tokenVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = null,
+                            contentDescription = stringResource(
+                                if (tokenVisible) {
+                                    R.string.content_description_hide_secret
+                                } else {
+                                    R.string.content_description_show_secret
+                                },
+                            ),
                         )
                     }
                 },
@@ -1480,7 +1486,7 @@ private fun LanguageDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.language)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Row(
                     modifier =
                     Modifier

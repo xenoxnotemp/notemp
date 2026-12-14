@@ -131,13 +131,19 @@ fun OOMReportDetailScreen(navController: NavController, reportId: String) {
             title = { Text(title) },
             navigationIcon = {
                 IconButton(onClick = { navController.navigateUp() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.content_description_back),
+                    )
                 }
             },
             actions = {
                 if (!isLoading && files.isNotEmpty()) {
                     IconButton(onClick = { showShareDialog = true }) {
-                        Icon(Icons.Default.Share, contentDescription = null)
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = stringResource(R.string.menu_share),
+                        )
                     }
                     IconButton(onClick = {
                         scope.launch {
@@ -149,7 +155,7 @@ fun OOMReportDetailScreen(navController: NavController, reportId: String) {
                     }) {
                         Icon(
                             Icons.Default.Delete,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.menu_delete),
                             tint = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -300,7 +306,10 @@ fun OOMReportMetadataScreen(navController: NavController, reportId: String) {
             title = { Text(stringResource(R.string.report_metadata)) },
             navigationIcon = {
                 IconButton(onClick = { navController.navigateUp() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.content_description_back),
+                    )
                 }
             },
         )
@@ -413,7 +422,10 @@ fun OOMReportFileContentScreen(navController: NavController, reportId: String, f
             title = { Text(displayName) },
             navigationIcon = {
                 IconButton(onClick = { navController.navigateUp() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.content_description_back),
+                    )
                 }
             },
         )

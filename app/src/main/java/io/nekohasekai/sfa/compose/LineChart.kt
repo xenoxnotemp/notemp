@@ -29,6 +29,9 @@ fun LineChart(
     animate: Boolean = true,
 ) {
     val animationProgress = remember { Animatable(if (animate) 0f else 1f) }
+    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f) }
+    val linePath = remember { Path() }
+    val fillPath = remember { Path() }
 
     LaunchedEffect(data) {
         if (animate) {
@@ -52,48 +55,37 @@ fun LineChart(
 
         // Draw horizontal grid lines
         val gridLineCount = 3
+        val gridStroke = 1.dp.toPx()
         for (i in 0..gridLineCount) {
             val y = height * i / gridLineCount
             drawLine(
                 color = gridColor,
                 start = Offset(0f, y),
                 end = Offset(width, y),
-                strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f),
+                strokeWidth = gridStroke,
+                pathEffect = dashEffect,
             )
         }
 
         if (pointCount > 1) {
-            val path = Path()
             val spacing = width / (pointCount - 1).toFloat()
+            val progress = if (animate) animationProgress.value else 1f
+            val visibleLastIndex = ((pointCount - 1) * progress).toInt().coerceIn(0, pointCount - 1)
 
-            // Calculate points
-            val points =
-                data.mapIndexed { index, value ->
-                    val x = index * spacing
-                    val normalizedValue = (value / maxValue).coerceIn(0f, 1f)
-                    val y = height * (1 - normalizedValue)
-                    Offset(x, y)
-                }
-
-            // Build the path
-            path.moveTo(points[0].x, points[0].y)
-            for (i in 1 until points.size) {
-                val progress = if (animate) animationProgress.value else 1f
-                val pointIndex = (i * progress).toInt().coerceAtMost(points.size - 1)
-
-                if (i <= pointIndex) {
-                    val prev = points[i - 1]
-                    val current = points[i]
-
-                    // Simple line connection
-                    path.lineTo(current.x, current.y)
-                }
+            fun pointY(value: Float): Float {
+                val normalizedValue = (value / maxValue).coerceIn(0f, 1f)
+                return height * (1 - normalizedValue)
             }
 
-            // Draw the line
+            linePath.reset()
+            val firstY = pointY(data[0])
+            linePath.moveTo(0f, firstY)
+            for (i in 1..visibleLastIndex) {
+                linePath.lineTo(i * spacing, pointY(data[i]))
+            }
+
             drawPath(
-                path = path,
+                path = linePath,
                 color = lineColor,
                 style =
                 Stroke(
@@ -103,29 +95,17 @@ fun LineChart(
                 ),
             )
 
-            // Draw gradient fill under the line
-            val fillPath = Path()
-            fillPath.addPath(path)
+            fillPath.reset()
+            fillPath.addPath(linePath)
+            val lastX = visibleLastIndex * spacing
+            fillPath.lineTo(lastX, height)
+            fillPath.lineTo(0f, height)
+            fillPath.lineTo(0f, firstY)
 
-            // Complete the fill area
-            if (points.isNotEmpty()) {
-                val progressIndex = ((points.size - 1) * animationProgress.value).toInt()
-                val lastPoint =
-                    if (progressIndex >= 0 && progressIndex < points.size) {
-                        points[progressIndex]
-                    } else {
-                        points.last()
-                    }
-
-                fillPath.lineTo(lastPoint.x, height)
-                fillPath.lineTo(0f, height)
-                fillPath.lineTo(points[0].x, points[0].y)
-
-                drawPath(
-                    path = fillPath,
-                    color = lineColor.copy(alpha = 0.1f),
-                )
-            }
+            drawPath(
+                path = fillPath,
+                color = lineColor.copy(alpha = 0.1f),
+            )
         }
     }
 }
